@@ -30,19 +30,34 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.ch8n.medreminder.presentation.components.DoseCard
 import com.ch8n.medreminder.presentation.components.EmptyState
+import kotlinx.datetime.Clock
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import org.koin.compose.koinInject
 
 @Composable
-fun TodayContent(modifier: Modifier = Modifier) {
-    val viewModel = koinInject<TodayViewModel>()
+fun TodayContent(
+    viewModel: TodayViewModel = koinInject(),
+    modifier: Modifier = Modifier,
+    onAdd: () -> Unit = {},
+) {
     val state by viewModel.state.collectAsState()
     val tip by viewModel.tip.collectAsState()
     val doseLabel by viewModel.doseLabel.collectAsState()
+
+    val currentHour = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).hour }
+    val greeting = when (currentHour) {
+        in 5..11 -> "Good morning"
+        in 12..16 -> "Good afternoon"
+        in 17..21 -> "Good evening"
+        else -> "Good night"
+    }
 
     AnimatedVisibility(
         visible = true,
@@ -55,7 +70,7 @@ fun TodayContent(modifier: Modifier = Modifier) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Good morning", style = MaterialTheme.typography.headlineSmall)
+                    Text(greeting, style = MaterialTheme.typography.headlineSmall)
                     Text(
                         text = state.dateLabel,
                         style = MaterialTheme.typography.bodyLarge,
@@ -96,6 +111,8 @@ fun TodayContent(modifier: Modifier = Modifier) {
                     EmptyState(
                         title = "Your day starts here",
                         message = "Add your medicines and we’ll keep the next dose close at hand.",
+                        actionLabel = "Add medicine",
+                        onAction = onAdd,
                     )
                 } else if (!isEmpty) {
                     LazyColumn(

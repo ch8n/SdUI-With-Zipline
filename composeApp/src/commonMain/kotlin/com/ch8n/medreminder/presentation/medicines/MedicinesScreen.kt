@@ -50,6 +50,7 @@ import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.koin.getScreenModel
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
+import androidx.compose.material3.FilterChip
 import com.ch8n.medreminder.presentation.components.EmptyState
 import com.ch8n.medreminder.presentation.components.MedicineCard
 import com.ch8n.medreminder.presentation.components.formatTime
@@ -57,11 +58,11 @@ import org.koin.compose.koinInject
 
 @Composable
 fun MedicinesContent(
+    viewModel: MedicinesViewModel = koinInject(),
     modifier: Modifier = Modifier,
     onAdd: () -> Unit,
     onEdit: (Long) -> Unit,
 ) {
-    val viewModel = koinInject<MedicinesViewModel>()
     val state by viewModel.state.collectAsState()
     AnimatedVisibility(
         visible = true,
@@ -139,6 +140,7 @@ data class MedicineFormScreen(
             onNotesChanged = viewModel::updateNotes,
             onHourChanged = viewModel::updateHour,
             onMinuteChanged = viewModel::updateMinute,
+            onDaysOfWeekMaskChanged = viewModel::updateDaysOfWeekMask,
             onColorChanged = viewModel::updateColor,
             onSave = viewModel::save,
         )
@@ -156,6 +158,7 @@ private fun MedicineFormContent(
     onNotesChanged: (String) -> Unit,
     onHourChanged: (String) -> Unit,
     onMinuteChanged: (String) -> Unit,
+    onDaysOfWeekMaskChanged: (Int) -> Unit,
     onColorChanged: (String) -> Unit,
     onSave: () -> Unit,
 ) {
@@ -198,7 +201,7 @@ private fun MedicineFormContent(
                 onValueChange = onNameChanged,
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("Name") },
-                placeholder = { Text("e.g. Vitamin D") },
+                placeholder = { Text("e.g. Vitamin D3") },
                 singleLine = true,
             )
             OutlinedTextField(
@@ -206,7 +209,7 @@ private fun MedicineFormContent(
                 onValueChange = onDosageChanged,
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("Dosage") },
-                placeholder = { Text("e.g. 500 mg") },
+                placeholder = { Text("e.g. 1000 IU") },
                 singleLine = true,
             )
             OutlinedTextField(
@@ -224,7 +227,7 @@ private fun MedicineFormContent(
                     value = state.hour,
                     onValueChange = onHourChanged,
                     modifier = Modifier.weight(1f),
-                    label = { Text("Hour") },
+                    label = { Text("Hour (00-23)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                 )
@@ -232,16 +235,24 @@ private fun MedicineFormContent(
                     value = state.minute,
                     onValueChange = onMinuteChanged,
                     modifier = Modifier.weight(1f),
-                    label = { Text("Minute") },
+                    label = { Text("Minute (00-59)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                 )
                 Column(modifier = Modifier.weight(1.35f).padding(top = 8.dp)) {
-                    Text("Preview", style = MaterialTheme.typography.labelLarge)
-                    Text(formatTime(state.hour.toIntOrNull() ?: 0, state.minute.toIntOrNull() ?: 0), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+                    Text("Time preview", style = MaterialTheme.typography.labelLarge)
+                    Text(
+                        formatTime(state.hour.toIntOrNull() ?: 0, state.minute.toIntOrNull() ?: 0),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
                 }
             }
-            Text("Repeats every day", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
+            Text("Schedule days", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 10.dp))
+            DayOfWeekSelector(
+                selectedMask = state.daysOfWeekMask,
+                onMaskChanged = onDaysOfWeekMaskChanged,
+            )
             Text("Color tag", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 listOf("mint" to Color(0xFF56AFA2), "coral" to Color(0xFFE58D83), "lavender" to Color(0xFF9C8ED7), "sun" to Color(0xFFE5B44E)).forEach { (tag, color) ->
@@ -256,6 +267,61 @@ private fun MedicineFormContent(
             state.error?.let { error ->
                 Text(error, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 4.dp))
             }
+        }
+    }
+}
+
+@Composable
+fun DayOfWeekSelector(
+    selectedMask: Int,
+    onMaskChanged: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val days = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            days.forEachIndexed { index, dayName ->
+                val dayBit = 1 shl index
+                val isSelected = (selectedMask and dayBit) != 0
+                FilterChip(
+                    selected = isSelected,
+                    onClick = {
+                        val newMask = selectedMask xor dayBit
+                        if (newMask != 0) {
+                            onMaskChanged(newMask)
+                        }
+                    },
+                    label = {
+                        Text(
+                            text = dayName,
+                            style = MaterialTheme.typography.labelSmall,
+                        )
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+        Text(
+            text = formatDaysOfWeekMask(selectedMask),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.primary,
+        )
+    }
+}
+
+fun formatDaysOfWeekMask(mask: Int): String {
+    return when (mask) {
+        127 -> "Repeats every day"
+        31 -> "Repeats weekdays (Mon–Fri)"
+        96 -> "Repeats weekends (Sat–Sun)"
+        else -> {
+            val names = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+            val selected = names.filterIndexed { index, _ -> (mask and (1 shl index)) != 0 }
+            if (selected.isEmpty()) "No days selected"
+            else "Repeats on ${selected.joinToString(", ")}"
         }
     }
 }

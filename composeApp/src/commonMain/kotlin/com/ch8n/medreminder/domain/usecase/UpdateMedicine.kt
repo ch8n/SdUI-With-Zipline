@@ -15,10 +15,12 @@ class UpdateMedicine(
         minute: Int,
         notes: String?,
         colorTag: String?,
+        daysOfWeekMask: Int = 127,
     ): MedicineEntry {
         require(medicine.name.isNotBlank()) { "Medicine name is required" }
         require(medicine.dosageText.isNotBlank()) { "Dosage is required" }
         require(hour in 0..23 && minute in 0..59) { "Choose a valid daily time" }
+        require(daysOfWeekMask > 0) { "Select at least one day of the week" }
         return repository.updateMedicine(
             medicine = medicine.copy(
                 name = medicine.name.trim(),
@@ -31,6 +33,7 @@ class UpdateMedicine(
                 medicineId = medicine.id,
                 hour = hour,
                 minute = minute,
+                daysOfWeekMask = daysOfWeekMask,
             ),
         )
     }

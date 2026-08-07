@@ -15,24 +15,25 @@ import com.ch8n.medreminder.presentation.medicines.MedicinesViewModel
 import com.ch8n.medreminder.presentation.medicines.MedicineFormViewModel
 import com.ch8n.medreminder.presentation.today.TodayViewModel
 import org.koin.core.module.Module
+import org.koin.core.module.dsl.factoryOf
 import org.koin.dsl.module
 
 val sharedModules = module {
     single<MedicineRepository> { MedicineRepositoryImpl(get<SqlDriver>()) }
-    factory { AddMedicine(get()) }
-    factory { UpdateMedicine(get()) }
-    factory { DeleteMedicine(get()) }
-    factory { ListMedicines(get()) }
-    factory { GetMedicine(get()) }
-    factory { GetTodayDoses(get()) }
-    factory { MarkDoseTaken(get()) }
-    factory { MarkDoseSkipped(get()) }
+    factoryOf(::AddMedicine)
+    factoryOf(::UpdateMedicine)
+    factoryOf(::DeleteMedicine)
+    factoryOf(::ListMedicines)
+    factoryOf(::GetMedicine)
+    factoryOf(::GetTodayDoses)
+    factoryOf(::MarkDoseTaken)
+    factoryOf(::MarkDoseSkipped)
 }
 
 val presentationModule = module {
-    factory { TodayViewModel(get(), get(), get(), get()) }
-    factory { MedicinesViewModel(get(), get()) }
-    factory { MedicineFormViewModel(get(), get(), get()) }
+    factoryOf(::TodayViewModel)
+    factoryOf(::MedicinesViewModel)
+    factoryOf(::MedicineFormViewModel)
 }
 
 expect val platformModule: Module

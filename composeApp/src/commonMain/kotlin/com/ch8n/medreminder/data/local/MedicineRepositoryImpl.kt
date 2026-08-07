@@ -32,6 +32,34 @@ class MedicineRepositoryImpl(
     private val logQueries = database.doseLogEntityQueries
     private val ioDispatcher = Dispatchers.Default
 
+    init {
+        seedIfEmpty()
+    }
+
+    private fun seedIfEmpty() {
+        val existing = medicineQueries.selectAllMedicines().executeAsList()
+        if (existing.isEmpty()) {
+            val now = kotlinx.datetime.Clock.System.now().toEpochMilliseconds()
+            database.transaction {
+                medicineQueries.insertMedicine(
+                    name = "Vitamin D3",
+                    dosageText = "1000 IU",
+                    notes = "Take with breakfast",
+                    colorTag = "sun",
+                    createdAtEpochMs = now,
+                )
+                val medicineId = medicineQueries.selectLatestMedicineId().executeAsOne()
+                scheduleQueries.insertSchedule(
+                    medicineId = medicineId,
+                    hour = 9L,
+                    minute = 0L,
+                    daysOfWeekMask = 127L,
+                    enabled = 1L,
+                )
+            }
+        }
+    }
+
     override fun observeMedicines(): Flow<List<MedicineEntry>> =
         medicineQueries.selectAllMedicines()
             .asFlow()

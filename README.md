@@ -31,9 +31,9 @@ server/         Kotlin/JS guest bound as MedicineRulesService
 
 ## Stack
 
-- Zipline **1.17.0** · SQLDelight **2.0.2**
-- Kotlin **2.0.21** · AGP **8.5.2** · Compose Multiplatform **1.7**
-- Voyager · Koin · kotlinx-datetime · JVM **17**
+- Zipline **1.21.0** · SQLDelight **2.0.2**
+- Kotlin **2.1.21** · AGP **8.5.2** · Compose Multiplatform **1.8.2**
+- Voyager · Koin · kotlinx-datetime · JVM **17** · compileSdk **35**
 
 ## Prerequisites
 
@@ -41,8 +41,9 @@ server/         Kotlin/JS guest bound as MedicineRulesService
 - **Android SDK** + `local.properties` → `sdk.dir=…` (gitignored)
 
 ```bash
-export JAVA_HOME="$(/usr/libexec/java_home -v 17 2>/dev/null || echo /opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home)"
-export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
+# Canonical JDK 17 (same path as ~/.zshrc and ~/.gradle/gradle.properties — avoids extra daemons)
+export JAVA_HOME="/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home"
+export ANDROID_HOME="${ANDROID_HOME:-/opt/homebrew/share/android-commandlinetools}"
 export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
 ```
 
@@ -77,6 +78,71 @@ export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
 # leave python http.server running; open/refresh the app
 ```
 
+## Compose Hot Reload
+
+Iterate on the **common** Compose UI from a **desktop JVM** sandbox without rebuilding the Android app or restarting the process. Hot Reload provisions its own JetBrains Runtime (JBR), so you keep working with the project's JDK 17 toolchain.
+
+- Official docs: https://kotlinlang.org/docs/multiplatform/compose-hot-reload.html#use-compose-hot-reload
+- Plugin: `org.jetbrains.compose.hot-reload` **1.1.1** (works with Compose Multiplatform **1.8.x**; `1.2.0+` needs CMP 1.10+)
+
+### Prerequisites
+
+- **JDK ≤ 21** for the JBR compatibility check (project stays on toolchain 17; Foojay in `settings.gradle.kts` provisions JBR).
+- Desktop target: `composeApp` → `jvm("desktop")` (already configured).
+
+### How to run (commands)
+
+From the repo root:
+
+```bash
+# 1) Env (once per shell) — must match ~/.gradle/gradle.properties org.gradle.java.home
+export JAVA_HOME="/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home"
+export ANDROID_HOME="${ANDROID_HOME:-/opt/homebrew/share/android-commandlinetools}"
+export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
+
+# 2) Foreground run with automatic reload:
+./gradlew :composeApp:hotRunDesktop --auto
+
+# 3) Detached background run (recommended for AI agents & background shells):
+nohup ./gradlew :composeApp:hotRunDesktop --auto > /tmp/med-hot-reload.log 2>&1 &
+
+# 4) Manual UI reload (if needed):
+./gradlew :composeApp:hotReloadDesktopMain
+```
+
+What you get:
+
+| Detail | Value |
+|--------|--------|
+| Window title | **Med Reminder (Hot Reload)** |
+| Frame | **Mobile portrait** `390 × 844` dp (resizable) |
+| Always on top | Yes — easier to edit + watch |
+| Auto-reload | Save Compose / common code (`⌘S` / Ctrl+S) |
+
+### Related commands
+
+```bash
+# Plain desktop run (no hot reload agent)
+./gradlew :composeApp:desktopRun
+
+# Explicit main class
+./gradlew :composeApp:hotRunDesktop --auto --mainClass com.ch8n.medreminder.MainKt
+
+# Compile desktop only (no window)
+./gradlew :composeApp:compileKotlinDesktop
+```
+
+### IDE (optional)
+
+In IntelliJ / Android Studio with the Kotlin Multiplatform plugin: open `composeApp/src/desktopMain/.../Main.kt` → gutter **Run** → **Run '…' with Compose Hot Reload** (same as `hotRunDesktop`).
+
+### What runs on desktop
+
+- Full SQLDelight stack via JDBC SQLite (`DriverFactory` desktop → `MedReminder.db` under `java.io.tmpdir`).
+- Koin from `desktopMain/Main.kt` (`sharedModules` + `presentationModule` + desktop `platformModule`).
+- `ServerManager` is a **static stub** (`DesktopServerManager`) — no Zipline host on desktop. Android/iOS Zipline paths are unchanged.
+
+> **Note:** **Compose UI hot reload** (desktop) ≠ **Zipline guest hot-swap** (Android). Zipline steps are in the section above.
 ## Packages / application id
 
 | Piece | Value |

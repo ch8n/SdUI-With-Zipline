@@ -68,7 +68,7 @@ fun MedicineCard(
                         tint = MaterialTheme.colorScheme.primary,
                     )
                     Text(
-                        text = "Daily at ${formatTime(entry.schedule.hour, entry.schedule.minute)}",
+                        text = "${com.ch8n.medreminder.presentation.medicines.formatDaysOfWeekMask(entry.schedule.daysOfWeekMask)} at ${formatTime(entry.schedule.hour, entry.schedule.minute)}",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(start = 5.dp),

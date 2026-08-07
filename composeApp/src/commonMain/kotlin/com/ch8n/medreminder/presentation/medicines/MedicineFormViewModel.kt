@@ -16,6 +16,7 @@ data class MedicineFormUiState(
     val notes: String = "",
     val hour: String = "08",
     val minute: String = "00",
+    val daysOfWeekMask: Int = 127,
     val colorTag: String = "mint",
     val createdAtEpochMs: Long = 0L,
     val editingId: Long? = null,
@@ -45,14 +46,27 @@ class MedicineFormViewModel(
     fun updateNotes(value: String) = mutableState.update { it.copy(notes = value) }
     fun updateHour(value: String) = mutableState.update { it.copy(hour = value.filter(Char::isDigit).take(2)) }
     fun updateMinute(value: String) = mutableState.update { it.copy(minute = value.filter(Char::isDigit).take(2)) }
+    fun updateDaysOfWeekMask(mask: Int) = mutableState.update { it.copy(daysOfWeekMask = mask, error = null) }
     fun updateColor(value: String) = mutableState.update { it.copy(colorTag = value) }
 
     fun save() {
         val current = mutableState.value
+        if (current.name.isBlank()) {
+            mutableState.update { it.copy(error = "Medicine name is required") }
+            return
+        }
+        if (current.dosageText.isBlank()) {
+            mutableState.update { it.copy(error = "Dosage is required (e.g. 500 mg)") }
+            return
+        }
+        if (current.daysOfWeekMask <= 0) {
+            mutableState.update { it.copy(error = "Select at least one day of the week") }
+            return
+        }
         val hour = current.hour.toIntOrNull()
         val minute = current.minute.toIntOrNull()
         if (hour == null || minute == null || hour !in 0..23 || minute !in 0..59) {
-            mutableState.update { it.copy(error = "Choose a valid time, such as 08:30") }
+            mutableState.update { it.copy(error = "Choose a valid daily time, such as 08:30") }
             return
         }
         mutableState.update { it.copy(isSaving = true, error = null) }
@@ -67,6 +81,7 @@ class MedicineFormViewModel(
                         colorTag = current.colorTag,
                         hour = hour,
                         minute = minute,
+                        daysOfWeekMask = current.daysOfWeekMask,
                     )
                 } else {
                     updateMedicine(
@@ -83,6 +98,7 @@ class MedicineFormViewModel(
                         minute = minute,
                         notes = current.notes,
                         colorTag = current.colorTag,
+                        daysOfWeekMask = current.daysOfWeekMask,
                     )
                 }
             }.onSuccess {
@@ -102,6 +118,7 @@ private fun MedicineEntry.toFormState() = MedicineFormUiState(
     notes = medicine.notes.orEmpty(),
     hour = schedule.hour.toString().padStart(2, '0'),
     minute = schedule.minute.toString().padStart(2, '0'),
+    daysOfWeekMask = schedule.daysOfWeekMask,
     colorTag = medicine.colorTag ?: "mint",
     createdAtEpochMs = medicine.createdAtEpochMs,
     editingId = medicine.id,

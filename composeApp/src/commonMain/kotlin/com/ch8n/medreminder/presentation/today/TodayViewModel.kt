@@ -10,6 +10,7 @@ import com.ch8n.medreminder.domain.model.TodayDose
 import com.ch8n.medreminder.domain.usecase.GetTodayDoses
 import com.ch8n.medreminder.domain.usecase.MarkDoseSkipped
 import com.ch8n.medreminder.domain.usecase.MarkDoseTaken
+import com.ch8n.medreminder.domain.repository.MedicineRepository
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted
@@ -31,6 +32,7 @@ class TodayViewModel(
     private val markDoseTaken: MarkDoseTaken,
     private val markDoseSkipped: MarkDoseSkipped,
     private val serverManager: ServerManager,
+    private val medicineRepository: MedicineRepository,
 ) : StateScreenModel<TodayUiState>(TodayUiState()) {
     private var refreshJob: Job? = null
 
@@ -55,6 +57,11 @@ class TodayViewModel(
     init {
         serverManager.start()
         refresh()
+        screenModelScope.launch {
+            medicineRepository.observeMedicines().collect {
+                refresh()
+            }
+        }
     }
 
     fun refresh() {

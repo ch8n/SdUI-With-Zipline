@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.kotlinSerialization)
     alias(libs.plugins.sqldelight)
+    alias(libs.plugins.composeHotReload)
 }
 
 kotlin {
@@ -15,6 +16,8 @@ kotlin {
             }
         }
     }
+
+    jvm("desktop")
 
     listOf(
         iosX64(),
@@ -71,6 +74,13 @@ kotlin {
         iosMain.dependencies {
             implementation(libs.sqldelight.native.driver)
         }
+        val desktopMain by getting {
+            dependencies {
+                implementation(compose.desktop.currentOs)
+                implementation(libs.sqldelight.sqlite.driver)
+                implementation(libs.kotlinx.coroutines.swing)
+            }
+        }
     }
 }
 
@@ -84,6 +94,12 @@ sqldelight {
 
 composeCompiler {
     enableStrongSkippingMode = true
+}
+
+compose.desktop {
+    application {
+        mainClass = "com.ch8n.medreminder.MainKt"
+    }
 }
 
 android {

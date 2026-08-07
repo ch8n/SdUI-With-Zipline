@@ -19,24 +19,27 @@ import androidx.compose.runtime.setValue
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
+import cafe.adriel.voyager.koin.getScreenModel
 import com.ch8n.medreminder.presentation.medicines.MedicineFormScreen
 import com.ch8n.medreminder.presentation.medicines.MedicinesContent
+import com.ch8n.medreminder.presentation.medicines.MedicinesViewModel
 import com.ch8n.medreminder.presentation.today.TodayContent
+import com.ch8n.medreminder.presentation.today.TodayViewModel
 
 object MainScreen : Screen {
     @Composable
     override fun Content() {
         val navigator = LocalNavigator.currentOrThrow
+        val todayViewModel = getScreenModel<TodayViewModel>()
+        val medicinesViewModel = getScreenModel<MedicinesViewModel>()
         var selectedTab by rememberSaveable { mutableIntStateOf(0) }
         val labels = listOf("Today", "Medicines")
         val icons = listOf(Icons.Default.Home, Icons.Default.List)
 
         Scaffold(
             floatingActionButton = {
-                if (selectedTab == 1) {
-                    FloatingActionButton(onClick = { navigator.push(MedicineFormScreen()) }) {
-                        Icon(Icons.Default.Add, contentDescription = "Add medicine")
-                    }
+                FloatingActionButton(onClick = { navigator.push(MedicineFormScreen()) }) {
+                    Icon(Icons.Default.Add, contentDescription = "Add medicine")
                 }
             },
             bottomBar = {
@@ -53,8 +56,13 @@ object MainScreen : Screen {
             },
         ) { paddingValues ->
             when (selectedTab) {
-                0 -> TodayContent(modifier = androidx.compose.ui.Modifier.padding(paddingValues))
+                0 -> TodayContent(
+                    viewModel = todayViewModel,
+                    modifier = androidx.compose.ui.Modifier.padding(paddingValues),
+                    onAdd = { navigator.push(MedicineFormScreen()) },
+                )
                 else -> MedicinesContent(
+                    viewModel = medicinesViewModel,
                     modifier = androidx.compose.ui.Modifier.padding(paddingValues),
                     onAdd = { navigator.push(MedicineFormScreen()) },
                     onEdit = { id -> navigator.push(MedicineFormScreen(id)) },
