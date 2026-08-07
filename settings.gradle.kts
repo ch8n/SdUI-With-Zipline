@@ -1,4 +1,4 @@
-rootProject.name = "zipline-ui"
+rootProject.name = "SdUI-With-Zipline"
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 pluginManagement {

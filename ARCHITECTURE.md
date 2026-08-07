@@ -1,6 +1,6 @@
 # Architecture & Package Structure
 
-This document outlines the architecture, layer boundaries, MVVM patterns, and Zipline integration points for **zipline-ui**.
+This document outlines the architecture, layer boundaries, MVVM patterns, and Zipline integration points for **SdUI-With-Zipline (SWZ)**.
 
 ---
 
@@ -130,7 +130,7 @@ The running Android app will hot-swap the new rules automatically without needin
 ## 7. Directory Tree
 
 ```
-zipline-ui/
+SdUI-With-Zipline/
 ├── ARCHITECTURE.md
 ├── README.md
 ├── composeApp/                     # Main KMP application module

@@ -1,6 +1,6 @@
 # Server-Driven UI (SDUI) System Design Document
 
-**Project**: `zipline-ui` (Medication Reminder KMP Application)  
+**Project**: `SdUI-With-Zipline` (**SWZ**) — Medication Reminder KMP Application 
 **Status**: Draft / Step 1 Source of Truth  
 **Target Screen**: Today Screen (v1)  
 **Infrastructure**: Cash App Zipline over Kotlin/JS (QuickJS)
@@ -9,7 +9,7 @@
 
 ## 1. Executive Summary & Architectural Vision
 
-This document defines the production-quality system design for **Server-Driven UI (SDUI)** over Cash App Zipline in `zipline-ui`.
+This document defines the production-quality system design for **Server-Driven UI (SDUI)** over Cash App Zipline in **SdUI-With-Zipline (SWZ)**.
 
 The primary objective is to allow the medication adherence **Today Screen** layout, banners, dose cards, call-to-actions, and messaging to be dynamically controlled, hot-swapped, and updated from a Kotlin/JS guest bundle executing in QuickJS—**without needing a native app release (APK/IPA update)**.
 

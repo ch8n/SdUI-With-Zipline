@@ -1,19 +1,27 @@
-# zipline-ui — Medicine Reminder playground
+# SdUI-With-Zipline (SWZ)
 
-**Kotlin Multiplatform** medicine reminder app with **SQLite (SQLDelight)**, **MVVM + Clean Architecture**, polished **Compose Multiplatform** UI, and **Cash App Zipline** hot-swappable guest rules.
+**Kotlin Multiplatform** medicine reminder app with **Server-Driven UI (SDUI)**, **SQLite (SQLDelight)**, **MVVM + Clean Architecture**, polished **Compose Multiplatform** UI, and **Cash App Zipline** hot-swappable guest rules / trees.
+
+| | |
+|--|--|
+| **Full name** | SdUI-With-Zipline |
+| **Short** | **SWZ** |
+| **Focus** | SDUI over Zipline (QuickJS) + local SQLDelight host |
 
 > Public playground — not an official Cash App sample. Bootstrapped from [santimattius/kmp-zipline-example](https://github.com/santimattius/kmp-zipline-example).
 
 ## Features
 
-- **Today** — pending / taken / skipped doses, progress, mark Taken or Skip
+- **Today** — pending / taken / skipped doses, progress, mark Taken or Skip (SDUI-driven tree)
 - **Medicines** — add / edit / delete with daily schedule time
 - **SQLite** via SQLDelight (`MedReminder.db`)
-- **Zipline hotswap** — guest `MedicineRulesService` supplies adherence tips + dose labels without reinstalling the host APK
+- **Zipline hotswap** — guest services (`MedicineRulesService`, SDUI guest) update without reinstalling the host APK
 
 ## Architecture
 
 For complete architectural guidelines, Clean Architecture + MVVM layer boundaries, and Zipline host/guest component mappings, see [ARCHITECTURE.md](ARCHITECTURE.md).
+
+For the SDUI schema, host action dispatch, and Zipline bridge contracts, see [DESIGN-SDUI.md](DESIGN-SDUI.md).
 
 ## Modules
 
@@ -65,7 +73,7 @@ export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
    ./gradlew :composeApp:installDebug
    ```
 
-4. **Hot-swap tip text**: edit `server/.../MedicineRules.kt` → recompile server → host reloads manifest (~500ms poll) and shows the new adherence tip without a new Play Store build.
+4. **Hot-swap tip text / SDUI guest**: edit `server/...` → recompile server → host reloads manifest (~500ms poll) without a new Play Store build.
 
 ```bash
 ./gradlew :server:compileDevelopmentExecutableKotlinJsZipline
@@ -97,8 +105,8 @@ export ANDROID_HOME="${ANDROID_HOME:-/opt/homebrew/share/android-commandlinetool
 export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
 
 # 2) Detached run with automatic reload (default — agents MUST use this):
-nohup ./gradlew :composeApp:hotRunDesktop --auto > /tmp/med-hot-reload.log 2>&1 &
-# follow logs:  tail -f /tmp/med-hot-reload.log
+nohup ./gradlew :composeApp:hotRunDesktop --auto > /tmp/swz-hot-reload.log 2>&1 &
+# follow logs:  tail -f /tmp/swz-hot-reload.log
 # stop:         pkill -f 'composeApp:hotRunDesktop'   # or kill the gradle PID
 
 # 3) Foreground only if you are babysitting the process yourself:
@@ -107,11 +115,12 @@ nohup ./gradlew :composeApp:hotRunDesktop --auto > /tmp/med-hot-reload.log 2>&1 
 # 4) Manual UI reload (if needed):
 ./gradlew :composeApp:hotReloadDesktopMain
 ```
+
 What you get:
 
 | Detail | Value |
 |--------|--------|
-| Window title | **Med Reminder (Hot Reload)** |
+| Window title | **SWZ (Hot Reload)** |
 | Frame | **Mobile portrait** `390 × 844` dp (resizable) |
 | Always on top | Yes — easier to edit + watch |
 | Auto-reload | Save Compose / common code (`⌘S` / Ctrl+S) |
@@ -159,7 +168,7 @@ VS Code tasks: `ide: reset Kotlin LS`, `ide: prewarm commonizer`.
 - Koin from `desktopMain/Main.kt` (`sharedModules` + `presentationModule` + desktop `platformModule`).
 - `MedicineRulesUseCase` uses **real Zipline** on desktop (`DesktopMedicineRulesUseCase` → `JvmMedicineRulesUseCase`) loading `http://127.0.0.1:8080/manifest.zipline.json`.
 
-> **Note:** **Compose UI hot reload** (CHR) and **Zipline guest hot-swap** are different pipes. On desktop you can run both: serve guest on **8080** + `hotRunDesktop --auto`. Guest tip/label changes still need `:server:compile…Zipline` after editing guest Kotlin.
+> **Note:** **Compose UI hot reload** (CHR) and **Zipline guest hot-swap** are different pipes. On desktop you can run both: serve guest on **8080** + `hotRunDesktop --auto`. Guest tip/label/SDUI changes still need `:server:compile…Zipline` after editing guest Kotlin.
 
 ## Packages / application id
 
@@ -170,7 +179,8 @@ VS Code tasks: `ide: reset Kotlin LS`, `ide: prewarm commonizer`.
 | Zipline core | `com.ch8n.medreminder.core` |
 | Guest server | `com.ch8n.medreminder.server` |
 | SQLDelight | `com.ch8n.medreminder.data.local.db` |
+| Display name | **SWZ** (SdUI-With-Zipline) |
 
 ## License / credit
 
-Playground for learning Zipline + KMP. Original skeleton: santimattius/kmp-zipline-example.
+Playground for learning SDUI + Zipline + KMP. Original skeleton: santimattius/kmp-zipline-example.

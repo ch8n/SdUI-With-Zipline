@@ -25,7 +25,7 @@ fun main() = application {
         state = windowState,
         alwaysOnTop = true,
         resizable = true,
-        title = "Med Reminder (Hot Reload)",
+        title = "SWZ (Hot Reload)",
     ) {
         App()
     }

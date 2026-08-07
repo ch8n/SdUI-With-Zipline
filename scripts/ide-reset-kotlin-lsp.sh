@@ -33,7 +33,7 @@ clear_ws_caches() {
   local base="$1"
   [[ -d "$base" ]] || return 0
   find "$base" -type f -name 'workspace.json' 2>/dev/null | while read -r wj; do
-    if grep -q "$ROOT" "$wj" 2>/dev/null || grep -q "zipline-ui" "$wj" 2>/dev/null; then
+    if grep -q "$ROOT" "$wj" 2>/dev/null || grep -q "SdUI-With-Zipline\|zipline-ui\|SWZ" "$wj" 2>/dev/null; then
       local dir
       dir="$(dirname "$wj")"
       echo "    clearing $dir/JetBrains.kotlin-server"
