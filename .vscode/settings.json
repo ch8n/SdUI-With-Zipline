@@ -18,10 +18,13 @@
     "-Xmx2048m",
     "-Djava.awt.headless=true"
   ],
+  // path MUST be a file:// URI (relative "." is skipped: "cannot resolve a local path").
+  // Without a successful Gradle import, Cmd+click only works same-file.
+  // Prefer absolute URI — VS Code does not always expand ${workspaceFolder} in custom extension settings.
   "intellij.projects": [
     {
       "type": "gradle",
-      "path": "."
+      "path": "file:///Users/chetan/Desktop/Chetan/projects/SdUI-With-Zipline"
     }
   ],
   "jetbrains.kotlin.hints.parameters": true,
