@@ -1,15 +1,78 @@
 {
-  "java.jdt.ls.vmargs": "-XX:+UseParallelGC -XX:GCTimeRatio=4 -XX:AdaptiveSizePolicyWeight=90 -Dsun.zip.disableMemoryMapping=true -Xmx1G -Xms100m",
+  // =============================================================================
+  // Kotlin: JetBrains only (fwcd.kotlin must stay OFF for this KMP project)
+  // Dual LS → false errors + broken Cmd+click. Gradle is source of truth.
+  // =============================================================================
+  "kotlin.languageServer.enabled": false,
+  "kotlin.diagnostics.enabled": false,
+  "kotlin.debugAdapter.enabled": false,
+  "kotlin.scripts.enabled": false,
+  "kotlin.scripts.buildScriptsEnabled": false,
+  "kotlin.indexing.enabled": false,
+  "kotlin.compiler.jvm.target": "17",
+
+  // JetBrains Kotlin LS (jetbrains.kotlin-server) — sole analysis + navigation engine
+  "intellij.buildTool": "gradle",
+  "intellij.jdkForSymbolResolution": "/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home",
+  "intellij.additionalJvmArgs": [
+    "-Xmx2048m",
+    "-Djava.awt.headless=true"
+  ],
+  "intellij.projects": [
+    {
+      "type": "gradle",
+      "path": "."
+    }
+  ],
+  "jetbrains.kotlin.hints.parameters": true,
+  "jetbrains.kotlin.hints.settings.types.variable": true,
+  "jetbrains.kotlin.hints.settings.types.property": true,
+
+  // Navigation: jump to first definition (no picker stall)
+  "editor.gotoLocation.multipleDefinitions": "goto",
+  "editor.gotoLocation.multipleDeclarations": "goto",
+  "editor.gotoLocation.multipleImplementations": "goto",
+  "editor.gotoLocation.multipleReferences": "goto",
+  "editor.gotoLocation.multipleTypeDefinitions": "goto",
+
+  // =============================================================================
+  // Java / Gradle (Android pack) — JDK 17 aligned with gradle.properties
+  // =============================================================================
+  "java.jdt.ls.java.home": "/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home",
+  "java.import.gradle.java.home": "/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home",
+  "gradle.java.home": "/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home",
+  "java.configuration.runtimes": [
+    {
+      "name": "JavaSE-17",
+      "path": "/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home",
+      "default": true
+    }
+  ],
+  "java.jdt.ls.vmargs": "-XX:+UseParallelGC -XX:GCTimeRatio=4 -XX:AdaptiveSizePolicyWeight=90 -Dsun.zip.disableMemoryMapping=true -Xmx2G -Xms100m",
   "java.configuration.updateBuildConfiguration": "automatic",
   "java.import.gradle.enabled": true,
   "java.import.gradle.wrapper.enabled": true,
   "java.compile.nullAnalysis.mode": "automatic",
   "java.saveActions.organizeImports": true,
   "java.project.importOnFirstTimeStartup": "automatic",
+  "java.import.exclusions": [
+    "**/node_modules/**",
+    "**/.metadata/**",
+    "**/archetype-resources/**",
+    "**/META-INF/maven/**",
+    "**/.gradle/**",
+    "**/.kotlin/**"
+  ],
+  "java.project.resourceFilters": [
+    "node_modules",
+    "\\.git",
+    "\\.gradle",
+    "\\.kotlin"
+  ],
   "gradle.nestedProjects": true,
-  "kotlin.languageServer.enabled": true,
-  "kotlin.compiler.jvm.target": "17",
-  "intellij.buildTool": "gradle",
+
+  // Do NOT hide build/ entirely from the editor — SQLDelight / Compose generated
+  // sources live under */build/generated and are needed for resolution & Cmd+click.
   "files.associations": {
     "*.kt": "kotlin",
     "*.kts": "kotlin",
@@ -22,14 +85,21 @@
   },
   "files.watcherExclude": {
     "**/.gradle/**": true,
-    "**/build/**": true,
-    "**/.kotlin/**": true
+    "**/.kotlin/**": true,
+    "**/build/intermediates/**": true,
+    "**/build/tmp/**": true,
+    "**/build/kotlin/**": true,
+    "**/build/classes/**": true
   },
   "search.exclude": {
     "**/.gradle": true,
-    "**/build": true,
-    "**/.kotlin": true
+    "**/.kotlin": true,
+    "**/build/intermediates": true,
+    "**/build/tmp": true,
+    "**/build/kotlin": true,
+    "**/build/classes": true
   },
+
   "editor.formatOnSave": true,
   "editor.rulers": [120],
   "editor.tabSize": 4,
@@ -37,8 +107,9 @@
   "editor.multiCursorModifier": "alt",
   "files.insertFinalNewline": true,
   "files.trimTrailingWhitespace": true,
+
   "[kotlin]": {
-    "editor.defaultFormatter": "fwcd.kotlin",
+    "editor.defaultFormatter": "JetBrains.kotlin-server",
     "editor.tabSize": 4
   },
   "[toml]": {

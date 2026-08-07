@@ -128,15 +128,36 @@ What you get:
 
 ### IDE (optional)
 
-In IntelliJ / Android Studio with the Kotlin Multiplatform plugin: open `composeApp/src/desktopMain/.../Main.kt` → gutter **Run** → **Run '…' with Compose Hot Reload** (same as `hotRunDesktop`).
+**IntelliJ / Android Studio** (best KMP support): open `composeApp/src/desktopMain/.../Main.kt` → gutter **Run** → **Run '…' with Compose Hot Reload** (same as `hotRunDesktop`).
+
+**VS Code / Cursor** (workspace is pre-configured under `.vscode/`):
+
+| Rule | Why |
+|------|-----|
+| Use **Kotlin by JetBrains** only (`JetBrains.kotlin-server`) | Official LS; owns diagnostics + Cmd+click |
+| Do **not** install `fwcd.kotlin` | Dual LS → false errors + broken Go to Definition on KMP |
+| JDK 17 | Pinned in `.vscode/settings.json` + `gradle.properties` |
+
+If red squiggles return or **Cmd+click** does not jump to project `.kt` sources:
+
+```bash
+bash scripts/ide-reset-kotlin-lsp.sh
+# then in the IDE: Developer: Reload Window
+# wait for JetBrains Gradle import (status bar), then try Cmd+click again
+```
+
+VS Code tasks: `ide: reset Kotlin LS`, `ide: prewarm commonizer`.
+
+> JetBrains Kotlin for VS Code is still **Alpha**; full KMP is maturing. After a clean import, **commonMain / Android / JVM** navigation works. Prefer IntelliJ/AS for heavy iOS expect/actual work.
 
 ### What runs on desktop
 
 - Full SQLDelight stack via JDBC SQLite (`DriverFactory` desktop → `MedReminder.db` under `java.io.tmpdir`).
 - Koin from `desktopMain/Main.kt` (`sharedModules` + `presentationModule` + desktop `platformModule`).
-- `MedicineRulesUseCase` is a **static stub** (`DesktopMedicineRulesUseCase`) — no Zipline host on desktop. Android/iOS Zipline paths are unchanged.
+- `MedicineRulesUseCase` uses **real Zipline** on desktop (`DesktopMedicineRulesUseCase` → `JvmMedicineRulesUseCase`) loading `http://127.0.0.1:8080/manifest.zipline.json`.
 
-> **Note:** **Compose UI hot reload** (desktop) ≠ **Zipline guest hot-swap** (Android). Zipline steps are in the section above.
+> **Note:** **Compose UI hot reload** (CHR) and **Zipline guest hot-swap** are different pipes. On desktop you can run both: serve guest on **8080** + `hotRunDesktop --auto`. Guest tip/label changes still need `:server:compile…Zipline` after editing guest Kotlin.
+
 ## Packages / application id
 
 | Piece | Value |

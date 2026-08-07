@@ -96,7 +96,7 @@ Zipline allows hot-swappable Kotlin/JS code to run inside the native host applic
 | **Host Engine Loader** | `startZipline()` in `host.kt` | `com.ch8n.medreminder.core` (`core`) | Initializes Zipline host & polls manifest for updates. |
 | **Host Adapter (Android)** | `AndroidMedicineRulesUseCase` | `com.ch8n.medreminder.core` (`core`) | Android loader fetching from `http://10.0.2.2:8080/manifest.zipline.json`. |
 | **Host Adapter (iOS)** | `IosMedicineRulesUseCase` | `com.ch8n.medreminder.core` (`core`) | iOS loader fetching from `http://localhost:8080/manifest.zipline.json`. |
-| **Desktop Stub** | `DesktopMedicineRulesUseCase` | `com.ch8n.medreminder.desktop` (`composeApp`) | Static stub implementation used on Desktop sandbox (Zipline host turned off). |
+| **Desktop / JVM Host** | `JvmMedicineRulesUseCase` / `DesktopMedicineRulesUseCase` | `core` jvmMain + `composeApp` desktop | Real Zipline host; desktop DI loads `http://127.0.0.1:8080/manifest.zipline.json`. |
 | **Data Adapter** | `MedicineRulesRepositoryImpl` | `com.ch8n.medreminder.data.rules` (`composeApp`) | Adapts `MedicineRulesUseCase` flows into Domain `MedicineRulesRepository`. |
 | **Domain Interface** | `MedicineRulesRepository` | `com.ch8n.medreminder.domain.repository` (`composeApp`) | Pure Domain interface exposing `tip`, `doseLabel`, and adherence commands. |
 | **ViewModel Consumer** | `TodayViewModel` | `com.ch8n.medreminder.presentation.today` (`composeApp`) | Consumes `MedicineRulesRepository` to expose UI state. |
@@ -120,8 +120,10 @@ The running Android app will hot-swap the new rules automatically without needin
 
 ## 6. Desktop vs Android Differences
 
-- **Android / iOS**: Runs real Zipline engine via QuickJS host (`AndroidMedicineRulesUseCase` / `IosMedicineRulesUseCase`), fetching live JS manifest over HTTP.
-- **Desktop (JVM)**: Uses `DesktopMedicineRulesUseCase` (static stub) because Zipline engine hosting is disabled on desktop JVM. This enables fast Compose UI Hot Reload (`./gradlew :composeApp:hotRunDesktop --auto`) without needing a JS runtime or Zipline server active.
+- **Android / iOS / Desktop (JVM)**: Real Zipline host via QuickJS (`AndroidMedicineRulesUseCase` / `IosMedicineRulesUseCase` / `JvmMedicineRulesUseCase`).
+  - Android emulator: `http://10.0.2.2:8080/manifest.zipline.json`
+  - iOS / Desktop: `http://127.0.0.1:8080/manifest.zipline.json` (or `localhost`)
+- **Desktop** still uses Compose Hot Reload (`./gradlew :composeApp:hotRunDesktop --auto`). Guest hot-swap needs the Zipline HTTP server on **8080** serving `server/build/zipline/Development`.
 
 ---
 

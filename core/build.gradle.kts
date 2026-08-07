@@ -37,6 +37,13 @@ kotlin {
                 implementation(libs.okHttp.core)
             }
         }
+        // Desktop Compose target uses core's jvm artifact — real Zipline host (QuickJS + OkHttp).
+        val jvmMain by getting {
+            dependsOn(hostMain)
+            dependencies {
+                implementation(libs.okHttp.core)
+            }
+        }
         val iosMain by getting {
             dependsOn(hostMain)
         }

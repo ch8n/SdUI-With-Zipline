@@ -26,6 +26,17 @@ data class SduiNode(
     val action: SduiAction? = null,
     val children: List<SduiNode> = emptyList(),
     val extras: Map<String, String> = emptyMap(),
+    val notes: String? = null,
+    val progress: Int? = null,
+    val segments: Int? = null,
+    val selected: Boolean? = null,
+    val symbol: String? = null,
+    val padding: Int? = null,
+    val borderWidth: Int? = null,
+    val takenCount: Int? = null,
+    val pendingCount: Int? = null,
+    val skippedCount: Int? = null,
+    val totalCount: Int? = null,
 )
 
 @Serializable
@@ -58,4 +69,6 @@ data class DosePayload(
     val dosageText: String,
     val scheduledTime: String,
     val status: String,
+    val notes: String? = null,
 )
+

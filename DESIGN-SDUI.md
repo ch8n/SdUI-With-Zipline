@@ -39,7 +39,7 @@ The primary objective is to allow the medication adherence **Today Screen** layo
    - Polymorphic sealed hierarchies in Kotlin/JS QuickJS can encounter serialization overhead or edge-case compatibility issues. Therefore, the UI node model uses a **flat field model with string type discriminators** (`type: String`).
 2. **KMP & Platform Constraints**:
    - **Android & iOS**: Execute real QuickJS engine via `ZiplineLoader` fetching live manifest over HTTP.
-   - **Desktop JVM**: Zipline host engine is disabled on desktop JVM. Uses a static host stub (`DesktopTodaySduiUseCase`) to maintain fast Compose Hot Reload capability.
+   - **Desktop JVM**: Real JVM Zipline host / service integration available (`JvmMedicineRulesUseCase` / localhost:8080 development server support).
 3. **Clean Architecture Boundary Rules**:
    ```
    [ Presentation (Compose UI + Voyager) ]
@@ -104,20 +104,65 @@ The primary objective is to allow the medication adherence **Today Screen** layo
 
 ## 5. UI Node Schema & Closed Catalog (Today Screen v1)
 
-The SDUI catalog for Today Screen v1 consists of **8 closed component types**. Each node in the tree is represented by the Zipline-safe data class `SduiNode`.
+The SDUI catalog for Today Screen v1 maps 1:1 (or close) to the app's real Compose design system ("Soft Retro-Minimal / Pixel" components) and domain compound cards. Each node is represented by the Zipline-safe data class `SduiNode`.
 
-### 5.1 Closed Node Catalog
+### 5.1 Layer A: Design-System Primitives
 
-| Node Type (`type`) | Description | Key Attributes / Usage |
-|--------------------|-------------|------------------------|
-| `COLUMN` | Vertical layout container | `children`, `alignment` (START, CENTER, END), `spacing` (dp) |
-| `ROW` | Horizontal layout container | `children`, `alignment` (START, CENTER, END), `spacing` (dp) |
-| `TEXT` | Standard typography | `text`, `style` (HEADER_1, HEADER_2, BODY, CAPTION, OVERLINE), `color` (PRIMARY, SECONDARY, ACCENT, SUCCESS, WARNING, ERROR) |
-| `SPACER` | Empty dimension spacer | `height` (dp), `width` (dp) |
-| `BANNER` | Tip / adherence card | `title`, `description`, `icon` (INFO, CHECK, LIGHTBULB, ALERT), `variant` (INFO, SUCCESS, WARNING) |
-| `DOSE_CARD` | Medication dose item | `doseId`, `medicineName`, `dosageLabel`, `scheduledTime`, `status` (PENDING, TAKEN, SKIPPED) |
-| `BUTTON` | Interactive CTA button | `text`, `action` (`SduiAction`), `variant` (PRIMARY, SECONDARY, TEXT, OUTLINED), `enabled` |
-| `EMPTY_STATE` | Placeholder for empty dose list | `title`, `subtitle`, `action` (`SduiAction`) |
+Primitives map directly to host `Pixel*` components and Material text typography roles.
+
+| Node Type (`type`) | Host Maps To | Key Schema Attrs / Usage |
+|--------------------|--------------|--------------------------|
+| `PIXEL_CARD` | `PixelCard` | `padding`, `borderWidth`, `color` (backgroundColor), `children` |
+| `PIXEL_BADGE` | `PixelBadge` | `text`, `color` (semantic token) |
+| `PIXEL_PROGRESS` | `PixelProgressBar` | `progress` (0–100 int), `segments` (default 10), `color` token |
+| `PIXEL_BUTTON` | `PixelButton` / `BUTTON` | `text`, `action` (`SduiAction`), `variant` (`PRIMARY`, `SECONDARY`, `SUCCESS`, `DANGER`, `OUTLINED`, `TEXT`), `enabled` |
+| `PIXEL_ICON_FRAME` | `PixelIconFrame` | `symbol` (emoji/char), `color` token |
+| `PIXEL_CHIP` | `PixelChip` | `text`, `selected` (Boolean), `action` (`SduiAction`) |
+| `TEXT` | Material Text via Theme | `text`, `style` (typography role), `color` token |
+| `COLUMN` | Vertical layout | `children`, `alignment` (`START`, `CENTER`, `END`), `spacing` (dp) |
+| `ROW` | Horizontal layout | `children`, `alignment` (`START`, `CENTER`, `END`), `spacing` (dp) |
+| `SPACER` | Empty space | `height` (dp), `width` (dp) |
+
+### 5.2 Layer B: Domain Compound Components
+
+Domain compounds are high-level components preferred in guest trees for Today Screen composition.
+
+| Node Type (`type`) | Host Maps To | Key Schema Attrs / Usage |
+|--------------------|--------------|--------------------------|
+| `DOSE_CARD` | `DoseCard` (or SDUI `PixelCard` composition) | `doseId`, `medicineName`, `dosageLabel`, `scheduledTime`, `status` (`PENDING`, `TAKEN`, `SKIPPED`), `notes`, `children` (`PIXEL_BUTTON`s for CTA actions) |
+| `EMPTY_STATE` | `EmptyState` | `title`, `description`, `action` (`SduiAction`) |
+| `PROGRESS_CARD` | Today `ProgressCard` pattern | `title`, `takenCount`, `pendingCount`, `skippedCount`, `totalCount`, `progress` (0–100 int), `segments` |
+| `BANNER` | Adherence tip card | `title`, `description`, `icon` (`INFO`, `CHECK`, `LIGHTBULB`, `ALERT`), `variant` (`INFO`, `SUCCESS`, `WARNING`) |
+
+### 5.3 Semantic Color Tokens
+
+Tokens map directly to `Theme.kt` color scheme roles rather than raw hex values in guest trees:
+
+- `PRIMARY`: RetroTeal accent (`0xFF0E7C7B` light / `0xFF32D3C0` dark)
+- `ON_PRIMARY`: On primary text/icon color (`0xFFFFFFFF`)
+- `SECONDARY`: Secondary retro tone
+- `ON_SURFACE`: Main body ink color (`0xFF191C1E` light / `0xFFE8ECEF` dark)
+- `ON_SURFACE_MUTED`: Muted secondary text (`0xFF686E74` light / `0xFF9BA3AF` dark)
+- `SUCCESS`: Taken status color (`0xFF278F59`)
+- `WARNING`: Pending status color (`0xFFD97706`)
+- `ERROR` / `DANGER`: Skipped / error status color (`0xFFDC2626`)
+- `SURFACE`: Surface background
+- `SURFACE_VARIANT`: Elevated/variant surface paper color
+
+### 5.4 Text Styles & Typography Roles
+
+Text styles map to Material3 typography roles defined in `Theme.kt`:
+
+- `DISPLAY_SMALL`: 32.sp bold monospace time header
+- `HEADLINE_SMALL`: 24.sp bold screen/section greeting header
+- `TITLE_LARGE`: 18.sp bold card/section title
+- `BODY_LARGE`: 15.sp normal body text
+- `BODY_MEDIUM`: 13.sp normal secondary body text
+- `LABEL_LARGE`: 13.sp bold monospace label
+- `LABEL_MEDIUM`: 11.sp medium monospace progress header label
+- `LABEL_SMALL`: 10.sp bold monospace badge/button label
+
+*Backward-compatibility aliases*: `HEADER_1` -> `HEADLINE_SMALL`, `HEADER_2` -> `TITLE_LARGE`, `BODY` -> `BODY_MEDIUM`, `CAPTION` -> `LABEL_SMALL`, `OVERLINE` -> `LABEL_MEDIUM`.
 
 ---
 
@@ -155,6 +200,17 @@ data class SduiNode(
     val action: SduiAction? = null,
     val children: List<SduiNode> = emptyList(),
     val extras: Map<String, String> = emptyMap(),
+    val notes: String? = null,
+    val progress: Int? = null,
+    val segments: Int? = null,
+    val selected: Boolean? = null,
+    val symbol: String? = null,
+    val padding: Int? = null,
+    val borderWidth: Int? = null,
+    val takenCount: Int? = null,
+    val pendingCount: Int? = null,
+    val skippedCount: Int? = null,
+    val totalCount: Int? = null,
 )
 ```
 
@@ -370,6 +426,17 @@ data class SduiNode(
     val action: SduiAction? = null,
     val children: List<SduiNode> = emptyList(),
     val extras: Map<String, String> = emptyMap(),
+    val notes: String? = null,
+    val progress: Int? = null,
+    val segments: Int? = null,
+    val selected: Boolean? = null,
+    val symbol: String? = null,
+    val padding: Int? = null,
+    val borderWidth: Int? = null,
+    val takenCount: Int? = null,
+    val pendingCount: Int? = null,
+    val skippedCount: Int? = null,
+    val totalCount: Int? = null,
 )
 
 @Serializable
@@ -402,5 +469,6 @@ data class DosePayload(
     val dosageText: String,
     val scheduledTime: String,
     val status: String,
+    val notes: String? = null,
 )
 ```

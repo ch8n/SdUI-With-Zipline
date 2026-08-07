@@ -27,21 +27,31 @@ class TodaySduiGuest(
                 type = SduiNodeTypes.TEXT,
                 id = "header_date",
                 text = payload.dateLabel,
-                style = SduiTextStyles.HEADER_1,
+                style = SduiTextStyles.HEADLINE_SMALL,
                 color = SduiColors.PRIMARY
             )
         )
 
-        // Spacer
+        // 2. Today Adherence Progress Card (Compound)
+        val calculatedProgress = if (payload.summary.totalCount > 0) {
+            (payload.summary.takenCount * 100) / payload.summary.totalCount
+        } else 0
+
         children.add(
             SduiNode(
-                type = SduiNodeTypes.SPACER,
-                id = "spacer_header",
-                height = 8
+                type = SduiNodeTypes.PROGRESS_CARD,
+                id = "adherence_progress",
+                title = "TODAY'S PROGRESS",
+                takenCount = payload.summary.takenCount,
+                pendingCount = payload.summary.pendingCount,
+                skippedCount = payload.summary.skippedCount,
+                totalCount = payload.summary.totalCount,
+                progress = calculatedProgress,
+                segments = 10
             )
         )
 
-        // 2. Banner with Adherence Tip
+        // 3. Banner with Adherence Tip (Compound)
         val tip = rules.adherenceTip(
             takenCount = payload.summary.takenCount,
             pendingCount = payload.summary.pendingCount,
@@ -59,30 +69,21 @@ class TodaySduiGuest(
             SduiNode(
                 type = SduiNodeTypes.BANNER,
                 id = "adherence_banner",
-                title = "Adherence Tip",
+                title = "TIP // ",
                 description = tip,
                 icon = bannerIcon,
                 variant = bannerVariant
             )
         )
 
-        // Spacer
-        children.add(
-            SduiNode(
-                type = SduiNodeTypes.SPACER,
-                id = "spacer_banner",
-                height = 16
-            )
-        )
-
-        // 3. Dose List or Empty State
+        // 4. Dose List or Empty State
         if (payload.doses.isEmpty()) {
             children.add(
                 SduiNode(
                     type = SduiNodeTypes.EMPTY_STATE,
                     id = "empty_doses",
-                    title = "No Doses Scheduled",
-                    description = "Add a medicine to start tracking your daily routine.",
+                    title = "Your day starts here",
+                    description = "Add your medicines and we’ll keep the next dose close at hand.",
                     action = SduiAction(type = SduiActions.OPEN_MEDICINES)
                 )
             )
@@ -92,16 +93,8 @@ class TodaySduiGuest(
                     type = SduiNodeTypes.TEXT,
                     id = "doses_title",
                     text = "Today's Doses",
-                    style = SduiTextStyles.HEADER_2,
+                    style = SduiTextStyles.TITLE_LARGE,
                     color = SduiColors.PRIMARY
-                )
-            )
-
-            children.add(
-                SduiNode(
-                    type = SduiNodeTypes.SPACER,
-                    id = "spacer_doses_title",
-                    height = 8
                 )
             )
 
@@ -110,10 +103,10 @@ class TodaySduiGuest(
                 if (dose.status == SduiDoseStatuses.PENDING) {
                     buttonChildren.add(
                         SduiNode(
-                            type = SduiNodeTypes.BUTTON,
+                            type = SduiNodeTypes.PIXEL_BUTTON,
                             id = "btn_taken_${dose.id}",
-                            text = "Mark Taken",
-                            variant = SduiVariants.PRIMARY,
+                            text = "TAKE DOSE",
+                            variant = SduiVariants.SUCCESS,
                             enabled = true,
                             action = SduiAction(
                                 type = SduiActions.MARK_TAKEN,
@@ -123,10 +116,10 @@ class TodaySduiGuest(
                     )
                     buttonChildren.add(
                         SduiNode(
-                            type = SduiNodeTypes.BUTTON,
+                            type = SduiNodeTypes.PIXEL_BUTTON,
                             id = "btn_skipped_${dose.id}",
-                            text = "Skip",
-                            variant = SduiVariants.TEXT,
+                            text = "SKIP",
+                            variant = SduiVariants.DANGER,
                             enabled = true,
                             action = SduiAction(
                                 type = SduiActions.MARK_SKIPPED,
@@ -145,15 +138,8 @@ class TodaySduiGuest(
                         dosageLabel = dose.dosageText,
                         scheduledTime = dose.scheduledTime,
                         status = dose.status,
+                        notes = dose.notes,
                         children = buttonChildren
-                    )
-                )
-
-                children.add(
-                    SduiNode(
-                        type = SduiNodeTypes.SPACER,
-                        id = "spacer_dose_${dose.id}",
-                        height = 8
                     )
                 )
             }
@@ -168,3 +154,4 @@ class TodaySduiGuest(
         )
     }
 }
+

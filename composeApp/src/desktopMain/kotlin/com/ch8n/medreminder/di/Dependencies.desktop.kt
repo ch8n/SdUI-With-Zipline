@@ -11,5 +11,10 @@ import org.koin.dsl.module
 actual val platformModule: Module
     get() = module {
         single<SqlDriver> { DriverFactory().createDriver() }
-        single<MedicineRulesUseCase> { DesktopMedicineRulesUseCase(scope = MainScope()) }
+        single<MedicineRulesUseCase> {
+            DesktopMedicineRulesUseCase(
+                scope = MainScope(),
+                manifestUrl = DesktopMedicineRulesUseCase.DEFAULT_MANIFEST_URL,
+            )
+        }
     }

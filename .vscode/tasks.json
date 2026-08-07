@@ -67,6 +67,29 @@
       "problemMatcher": []
     },
     {
+      "label": "ide: reset Kotlin LS",
+      "type": "shell",
+      "command": "bash scripts/ide-reset-kotlin-lsp.sh",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      },
+      "detail": "Clear false-error LS caches, pre-warm commonizer, disable fwcd — then Reload Window"
+    },
+    {
+      "label": "ide: prewarm commonizer",
+      "type": "shell",
+      "command": "./gradlew :core:commonizeNativeDistribution :composeApp:commonizeNativeDistribution",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      },
+      "detail": "Make K/N commonize UP-TO-DATE so JetBrains Gradle import does not re-run it under a bad FS provider"
+    },
+
+    {
       "label": "android: adb devices",
       "type": "shell",
       "command": "adb devices -l",

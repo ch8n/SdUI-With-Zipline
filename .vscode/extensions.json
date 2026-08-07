@@ -1,7 +1,6 @@
 {
   "recommendations": [
     "JetBrains.kotlin-server",
-    "fwcd.kotlin",
     "vscjava.vscode-java-pack",
     "vscjava.vscode-gradle",
     "vscjava.vscode-java-debug",
@@ -19,6 +18,7 @@
     "eamodio.gitlens"
   ],
   "unwantedRecommendations": [
+    "fwcd.kotlin",
     "mathiasfrohlich.Kotlin",
     "JetBrains.kotlin"
   ]
