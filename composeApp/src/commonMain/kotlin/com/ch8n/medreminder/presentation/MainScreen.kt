@@ -29,7 +29,10 @@ import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.koin.getScreenModel
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
+import androidx.compose.material.icons.filled.Palette
 import com.ch8n.medreminder.presentation.components.PixelButton
+import com.ch8n.medreminder.presentation.designsystem.DesignSystemCatalogContent
+import com.ch8n.medreminder.presentation.designsystem.DesignSystemComponentDetailScreen
 import com.ch8n.medreminder.presentation.medicines.MedicineFormScreen
 import com.ch8n.medreminder.presentation.medicines.MedicinesContent
 import com.ch8n.medreminder.presentation.medicines.MedicinesViewModel
@@ -43,23 +46,25 @@ object MainScreen : Screen {
         val todayViewModel = getScreenModel<TodayViewModel>()
         val medicinesViewModel = getScreenModel<MedicinesViewModel>()
         var selectedTab by rememberSaveable { mutableIntStateOf(0) }
-        val labels = listOf("TODAY", "MEDICINES")
-        val icons = listOf(Icons.Default.Home, Icons.AutoMirrored.Filled.List)
+        val labels = listOf("TODAY", "MEDICINES", "SYSTEM")
+        val icons = listOf(Icons.Default.Home, Icons.AutoMirrored.Filled.List, Icons.Default.Palette)
 
         Scaffold(
             floatingActionButton = {
-                PixelButton(
-                    onClick = { navigator.push(MedicineFormScreen()) },
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    borderColor = MaterialTheme.colorScheme.onSurface,
-                ) {
-                    Icon(Icons.Default.Add, contentDescription = "Add medicine", modifier = Modifier.size(20.dp))
-                    Text(
-                        text = "ADD",
-                        style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.padding(start = 6.dp),
-                    )
+                if (selectedTab != 2) {
+                    PixelButton(
+                        onClick = { navigator.push(MedicineFormScreen()) },
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        borderColor = MaterialTheme.colorScheme.onSurface,
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = "Add medicine", modifier = Modifier.size(20.dp))
+                        Text(
+                            text = "ADD",
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier.padding(start = 6.dp),
+                        )
+                    }
                 }
             },
             bottomBar = {
@@ -118,13 +123,20 @@ object MainScreen : Screen {
                     modifier = Modifier.padding(paddingValues),
                     onAdd = { navigator.push(MedicineFormScreen()) },
                 )
-                else -> MedicinesContent(
+                1 -> MedicinesContent(
                     viewModel = medicinesViewModel,
                     modifier = Modifier.padding(paddingValues),
                     onAdd = { navigator.push(MedicineFormScreen()) },
                     onEdit = { id -> navigator.push(MedicineFormScreen(id)) },
                 )
+                else -> DesignSystemCatalogContent(
+                    modifier = Modifier.padding(paddingValues),
+                    onSelectComponent = { componentId ->
+                        navigator.push(DesignSystemComponentDetailScreen(componentId))
+                    },
+                )
             }
         }
     }
 }
+

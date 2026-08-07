@@ -344,20 +344,20 @@ data class DosePayload(
 | `js.kt` | `com.ch8n.medreminder.server` | `:server` | Binds `TodaySduiGuest` to Zipline environment. |
 | `TodaySduiRepository` | `com.ch8n.medreminder.domain.repository` | `:composeApp` | Pure domain interface exposing `StateFlow<SduiNode>` & `updatePayload()`. |
 | `TodaySduiRepositoryImpl` | `com.ch8n.medreminder.data.sdui` | `:composeApp` | Data repository adapting `TodaySduiUseCase` to domain. |
-| `DesktopTodaySduiUseCase` | `com.ch8n.medreminder.desktop` | `:composeApp` | Desktop JVM host stub returning static fallback `SduiNode` tree. |
+| Desktop / JVM Zipline host | `com.ch8n.medreminder.core` / desktop DI | `:core` + `:composeApp` | Real QuickJS host + OkHttp manifest poll; static tree only as offline fallback. |
 | `SduiRenderNode.kt` | `com.ch8n.medreminder.presentation.today.sdui` | `:composeApp` | Recursive `@Composable` renderer mapping `SduiNode` to Compose layout. |
 | `TodayViewModel` | `com.ch8n.medreminder.presentation.today` | `:composeApp` | Consumes `TodaySduiRepository`, emits UI state, dispatches `SduiAction`. |
 
 ---
 
-## 12. Desktop Sandbox & Stub Strategy
+## 12. Desktop Host Strategy
 
-On **Desktop JVM**, Zipline engine hosting is disabled to maintain support for Compose UI Hot Reload (`./gradlew :composeApp:hotRunDesktop`).
+On **Desktop JVM**, Zipline host runs via QuickJS + OkHttp against a local guest HTTP server (default `http://127.0.0.1:8080/manifest.zipline.json`), same contract as mobile. Compose Hot Reload (`./gradlew :composeApp:hotRunDesktop --auto`) stays compatible when guest assets are served from `server/build/zipline/Development`.
 
 ### Strategy:
-1. `DesktopTodaySduiUseCase` is instantiated in `desktopMain`.
-2. When `updatePayload(payload)` is called on Desktop, `DesktopTodaySduiUseCase` executes a local Kotlin fallback function `renderDesktopFallbackSdui(payload: TodayPayload): SduiNode`.
-3. This generates an identical default `SduiNode` tree without requiring QuickJS or HTTP Zipline manifest servers running during desktop development.
+1. Desktop host adapter loads the Zipline manifest and polls for guest updates (mirrors Android/iOS host path).
+2. Guest tree is still pure `SduiNode` DTOs — no guest `@Composable`.
+3. If the local guest server is down, host falls back to a static default `SduiNode` tree so desktop CHR can still run UI work.
 
 ---
 
