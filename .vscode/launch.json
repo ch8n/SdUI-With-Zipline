@@ -1,0 +1,21 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "android",
+      "request": "launch",
+      "name": "Android: Launch composeApp (debug)",
+      "appSrcRoot": "${workspaceFolder}/composeApp/src/androidMain",
+      "apkFile": "${workspaceFolder}/composeApp/build/outputs/apk/debug/composeApp-debug.apk",
+      "adbPort": 5037,
+      "preLaunchTask": "zipline: assembleDebug"
+    },
+    {
+      "type": "android",
+      "request": "attach",
+      "name": "Android: Attach debugger",
+      "appSrcRoot": "${workspaceFolder}/composeApp/src/androidMain",
+      "adbPort": 5037
+    }
+  ]
+}

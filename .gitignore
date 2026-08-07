@@ -5,6 +5,7 @@ xcuserdata
 !src/**/build/
 local.properties
 .idea
+.fleet
 .DS_Store
 captures
 .externalNativeBuild
@@ -16,3 +17,7 @@ captures
 !*.xcworkspace/contents.xcworkspacedata
 **/xcshareddata/WorkspaceSettings.xcsettings
 /.kotlin/
+*.apk
+*.aab
+*.hprof
+.vscode/*.log

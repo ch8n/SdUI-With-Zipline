@@ -15,8 +15,8 @@ import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import com.santimattius.kmp.skeleton.features.home.HomeScreen
-import kmp_zipline_example.composeapp.generated.resources.Res
-import kmp_zipline_example.composeapp.generated.resources.compose_multiplatform
+import zipline_ui.composeapp.generated.resources.Res
+import zipline_ui.composeapp.generated.resources.compose_multiplatform
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.painterResource
 

@@ -1,4 +1,4 @@
-rootProject.name = "kmp-zipline-example"
+rootProject.name = "zipline-ui"
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 pluginManagement {

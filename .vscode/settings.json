@@ -1,0 +1,51 @@
+{
+  "java.configuration.updateBuildConfiguration": "automatic",
+  "java.import.gradle.enabled": true,
+  "java.import.gradle.wrapper.enabled": true,
+  "java.compile.nullAnalysis.mode": "automatic",
+  "java.saveActions.organizeImports": true,
+  "java.project.importOnFirstTimeStartup": "automatic",
+  "gradle.nestedProjects": true,
+  "kotlin.languageServer.enabled": true,
+  "kotlin.compiler.jvm.target": "17",
+  "intellij.buildTool": "gradle",
+  "files.associations": {
+    "*.kt": "kotlin",
+    "*.kts": "kotlin",
+    "**/gradle/libs.versions.toml": "toml",
+    "**/AndroidManifest.xml": "xml"
+  },
+  "files.exclude": {
+    "**/.gradle": true,
+    "**/.kotlin": true
+  },
+  "files.watcherExclude": {
+    "**/.gradle/**": true,
+    "**/build/**": true,
+    "**/.kotlin/**": true
+  },
+  "search.exclude": {
+    "**/.gradle": true,
+    "**/build": true,
+    "**/.kotlin": true
+  },
+  "editor.formatOnSave": true,
+  "editor.rulers": [120],
+  "editor.tabSize": 4,
+  "editor.insertSpaces": true,
+  "editor.multiCursorModifier": "alt",
+  "files.insertFinalNewline": true,
+  "files.trimTrailingWhitespace": true,
+  "[kotlin]": {
+    "editor.defaultFormatter": "fwcd.kotlin",
+    "editor.tabSize": 4
+  },
+  "[toml]": {
+    "editor.defaultFormatter": "tamasfe.even-better-toml",
+    "editor.tabSize": 4
+  },
+  "[xml]": {
+    "editor.defaultFormatter": "redhat.vscode-xml",
+    "editor.tabSize": 4
+  }
+}

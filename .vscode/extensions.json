@@ -1,0 +1,25 @@
+{
+  "recommendations": [
+    "JetBrains.kotlin-server",
+    "fwcd.kotlin",
+    "vscjava.vscode-java-pack",
+    "vscjava.vscode-gradle",
+    "vscjava.vscode-java-debug",
+    "vscjava.vscode-java-dependency",
+    "vscjava.vscode-java-test",
+    "redhat.java",
+    "adelphes.android-dev-ext",
+    "naco-siren.gradle-language",
+    "tamasfe.even-better-toml",
+    "redhat.vscode-xml",
+    "redhat.vscode-yaml",
+    "k--kato.intellij-idea-keybindings",
+    "EditorConfig.EditorConfig",
+    "usernamehw.errorlens",
+    "eamodio.gitlens"
+  ],
+  "unwantedRecommendations": [
+    "mathiasfrohlich.Kotlin",
+    "JetBrains.kotlin"
+  ]
+}
