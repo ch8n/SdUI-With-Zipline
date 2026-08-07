@@ -1,30 +1,39 @@
 package com.ch8n.medreminder.core.sdui
 
+/**
+ * Closed presentation catalog.
+ *
+ * Visual types mirror [DesignSystemCatalog] / host Pixel* + compound components.
+ * Layout scaffolding is allowed so guest can compose **screens** from DS nodes.
+ * Domain-shaped mega-types (PROGRESS_CARD, BANNER, …) are not catalog entries —
+ * compose them from PIXEL_* + TEXT in the guest.
+ */
 object SduiNodeTypes {
-    // Layout primitives
+    // Layout scaffolding
     const val COLUMN = "COLUMN"
     const val ROW = "ROW"
     const val SPACER = "SPACER"
+    const val TEXT = "TEXT"
+    const val LAZY_COLUMN = "LAZY_COLUMN"
+    const val LAZY_ROW = "LAZY_ROW"
+    const val GRID = "GRID"
+    const val LAZY_GRID = "LAZY_GRID"
 
-    // Design System Primitives
+    // Design-system primitives (Layer A) — host Pixel*
     const val PIXEL_CARD = "PIXEL_CARD"
     const val PIXEL_BADGE = "PIXEL_BADGE"
     const val PIXEL_PROGRESS = "PIXEL_PROGRESS"
     const val PIXEL_BUTTON = "PIXEL_BUTTON"
     const val PIXEL_ICON_FRAME = "PIXEL_ICON_FRAME"
     const val PIXEL_CHIP = "PIXEL_CHIP"
-    const val TEXT = "TEXT"
-    const val BUTTON = "BUTTON" // Generic alias for PIXEL_BUTTON
 
-    // Domain Compounds
+    // Design-system compounds (Layer B) — host catalog cards / feedback
     const val DOSE_CARD = "DOSE_CARD"
     const val EMPTY_STATE = "EMPTY_STATE"
-    const val PROGRESS_CARD = "PROGRESS_CARD"
-    const val BANNER = "BANNER"
+    const val MEDICINE_CARD = "MEDICINE_CARD"
 }
 
 object SduiTextStyles {
-    // Theme-aligned typography roles
     const val DISPLAY_SMALL = "DISPLAY_SMALL"
     const val HEADLINE_SMALL = "HEADLINE_SMALL"
     const val TITLE_LARGE = "TITLE_LARGE"
@@ -34,7 +43,7 @@ object SduiTextStyles {
     const val LABEL_MEDIUM = "LABEL_MEDIUM"
     const val LABEL_SMALL = "LABEL_SMALL"
 
-    // Backward-compatibility aliases
+    // Aliases
     const val HEADER_1 = HEADLINE_SMALL
     const val HEADER_2 = TITLE_LARGE
     const val BODY = BODY_MEDIUM
@@ -43,19 +52,18 @@ object SduiTextStyles {
 }
 
 object SduiColors {
-    // Semantic design tokens aligned to Theme.kt
     const val PRIMARY = "PRIMARY"
     const val ON_PRIMARY = "ON_PRIMARY"
     const val SECONDARY = "SECONDARY"
     const val ON_SURFACE = "ON_SURFACE"
     const val ON_SURFACE_MUTED = "ON_SURFACE_MUTED"
-    const val SUCCESS = "SUCCESS" // TakenColor (0xFF278F59)
-    const val WARNING = "WARNING" // PendingColor (0xFFD97706)
-    const val ERROR = "ERROR"     // SkippedColor (0xFFDC2626)
-    const val DANGER = ERROR      // Alias for ERROR/Skipped
+    const val SUCCESS = "SUCCESS"
+    const val WARNING = "WARNING"
+    const val ERROR = "ERROR"
+    const val DANGER = ERROR
     const val SURFACE = "SURFACE"
     const val SURFACE_VARIANT = "SURFACE_VARIANT"
-    const val ACCENT = PRIMARY   // Backward-compatibility alias
+    const val ACCENT = PRIMARY
 }
 
 object SduiVariants {
@@ -93,5 +101,16 @@ object SduiActions {
     const val MARK_SKIPPED = "mark_skipped"
     const val OPEN_MEDICINES = "open_medicines"
     const val REFRESH = "refresh"
+    const val EDIT_MEDICINE = "edit_medicine"
+    const val DELETE_MEDICINE = "delete_medicine"
+    const val OPEN_ADD_MEDICINE = "open_add_medicine"
+    const val OPEN_COMPONENT = "open_component"
 }
 
+/** Optional extras keys for catalog components. */
+object SduiExtras {
+    const val SCHEDULED_TIME = "scheduledTime"
+    const val COLOR_TAG = "colorTag"
+    const val SCHEDULE_LABEL = "scheduleLabel"
+    const val COLUMNS = "columns"
+}

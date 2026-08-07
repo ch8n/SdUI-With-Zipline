@@ -102,39 +102,64 @@ The primary objective is to allow the medication adherence **Today Screen** layo
 
 ---
 
-## 5. UI Node Schema & Closed Catalog (Today Screen v1)
+## 5. Presentation Schema = Design System Catalog
 
-The SDUI catalog for Today Screen v1 maps 1:1 (or close) to the app's real Compose design system ("Soft Retro-Minimal / Pixel" components) and domain compound cards. Each node is represented by the Zipline-safe data class `SduiNode`.
+### 5.0 Principle (source of truth)
 
-### 5.1 Layer A: Design-System Primitives
+**The presentation schema is the design-system contract.** Guest code does not invent domain mega-widgets (`PROGRESS_CARD`, `BANNER`, free-form field dumps). It **composes screens and new UI** only from:
 
-Primitives map directly to host `Pixel*` components and Material text typography roles.
+1. **Design-system components** — 1:1 with host `Pixel*` + catalog compounds (`DesignSystemCatalog` / `SduiNodeTypes`).
+2. **Layout scaffolding** — `COLUMN` / `ROW` / `SPACER` / `TEXT` so you can build any screen tree.
 
-| Node Type (`type`) | Host Maps To | Key Schema Attrs / Usage |
-|--------------------|--------------|--------------------------|
-| `PIXEL_CARD` | `PixelCard` | `padding`, `borderWidth`, `color` (backgroundColor), `children` |
-| `PIXEL_BADGE` | `PixelBadge` | `text`, `color` (semantic token) |
-| `PIXEL_PROGRESS` | `PixelProgressBar` | `progress` (0–100 int), `segments` (default 10), `color` token |
-| `PIXEL_BUTTON` | `PixelButton` / `BUTTON` | `text`, `action` (`SduiAction`), `variant` (`PRIMARY`, `SECONDARY`, `SUCCESS`, `DANGER`, `OUTLINED`, `TEXT`), `enabled` |
-| `PIXEL_ICON_FRAME` | `PixelIconFrame` | `symbol` (emoji/char), `color` token |
-| `PIXEL_CHIP` | `PixelChip` | `text`, `selected` (Boolean), `action` (`SduiAction`) |
-| `TEXT` | Material Text via Theme | `text`, `style` (typography role), `color` token |
-| `COLUMN` | Vertical layout | `children`, `alignment` (`START`, `CENTER`, `END`), `spacing` (dp) |
-| `ROW` | Horizontal layout | `children`, `alignment` (`START`, `CENTER`, `END`), `spacing` (dp) |
-| `SPACER` | Empty space | `height` (dp), `width` (dp) |
+| Layer | Owns | Does not own |
+|-------|------|----------------|
+| `TodayPayload` (domain snapshot) | counts, dose rows, medicine names | layout, styling, components |
+| Guest (`TodaySduiGuest` / future screens) | map domain → **DS tree** | host Compose, domain use cases |
+| Host `SduiRenderNode` | map `type` → Pixel* / compounds | business rules, payload shape |
 
-### 5.2 Layer B: Domain Compound Components
+**How to create a new component or screen:** compose existing catalog nodes (or add one host composable + one `SduiNodeTypes` entry + one `when` branch). Prefer composition over new opaque types.
 
-Domain compounds are high-level components preferred in guest trees for Today Screen composition.
+Factories: `SduiDs` in `:core` (`pixelCard`, `doseCard`, `column`, …).
 
-| Node Type (`type`) | Host Maps To | Key Schema Attrs / Usage |
-|--------------------|--------------|--------------------------|
-| `DOSE_CARD` | `DoseCard` (or SDUI `PixelCard` composition) | `doseId`, `medicineName`, `dosageLabel`, `scheduledTime`, `status` (`PENDING`, `TAKEN`, `SKIPPED`), `notes`, `children` (`PIXEL_BUTTON`s for CTA actions) |
-| `EMPTY_STATE` | `EmptyState` | `title`, `description`, `action` (`SduiAction`) |
-| `PROGRESS_CARD` | Today `ProgressCard` pattern | `title`, `takenCount`, `pendingCount`, `skippedCount`, `totalCount`, `progress` (0–100 int), `segments` |
-| `BANNER` | Adherence tip card | `title`, `description`, `icon` (`INFO`, `CHECK`, `LIGHTBULB`, `ALERT`), `variant` (`INFO`, `SUCCESS`, `WARNING`) |
+### 5.1 Layout scaffolding
 
-### 5.3 Semantic Color Tokens
+| Node Type | Host | Key props |
+|-----------|------|-----------|
+| `COLUMN` | Column | `children`, `alignment`, `spacing` |
+| `ROW` | Row | `children`, `alignment`, `spacing` |
+| `SPACER` | Spacer | `height`, `width` |
+| `TEXT` | Material Text | `text`, `style`, `color` |
+| `LAZY_COLUMN` | LazyColumn | `children`, `spacing`, `height` |
+| `LAZY_ROW` | LazyRow | `children`, `spacing`, `height` |
+| `GRID` | Column of Rows (non-lazy) | `children`, `spacing`, `extras.columns` |
+| `LAZY_GRID` | LazyVerticalGrid | `children`, `spacing`, `height`, `extras.columns` |
+
+> **Note on Lazy layout nesting**: Do not nest `LAZY_COLUMN`, `LAZY_ROW`, or `LAZY_GRID` inside a parent `verticalScroll` container (such as in `TodaySduiContent`'s outer scroll view) without specifying explicit `height`. Unbounded vertical height constraints inside scrollable parent containers will cause Compose layout measurement errors. Guests should use `COLUMN` / `GRID` inside `verticalScroll` screens or host screens will drop outer scrolling when root is a `LAZY_*` layout type.
+
+### 5.2 Layer A: Design-system primitives (`Pixel*`)
+
+| Node Type | Host | Key props |
+|-----------|------|-----------|
+| `PIXEL_CARD` | `PixelCard` | `padding`, `borderWidth`, `color`, `children` |
+| `PIXEL_BADGE` | `PixelBadge` | `text`, `color` |
+| `PIXEL_PROGRESS` | `PixelProgressBar` | `progress` (0–100), `segments`, `color` |
+| `PIXEL_BUTTON` | `PixelButton` | `text`, `action`, `variant`, `enabled` |
+| `PIXEL_ICON_FRAME` | `PixelIconFrame` | `symbol`, `color` |
+| `PIXEL_CHIP` | `PixelChip` | `text`, `selected`, `action` |
+
+### 5.3 Layer B: Design-system compounds (catalog cards)
+
+These exist because the host already has named components. Content props use **generic DS fields** (`title` / `text` / `description` / `status`), not domain names.
+
+| Node Type | Host pattern | Key props |
+|-----------|--------------|-----------|
+| `DOSE_CARD` | dose surface | `id` (dose id), `title` (medicine), `text` (dosage), `description` (notes), `status`, `extras.scheduledTime`, `children` (`PIXEL_BUTTON`) |
+| `EMPTY_STATE` | `EmptyState` | `title`, `description`, `text` (CTA label), `action` |
+| `MEDICINE_CARD` | medicine list row | `title`, `text`, `symbol`, `extras.scheduleLabel` / `colorTag`, `children` |
+
+**Not catalog types (compose instead):** progress header → `PIXEL_CARD` + `TEXT` + `PIXEL_PROGRESS` + `PIXEL_BADGE`s; tip banner → `PIXEL_CARD` + `PIXEL_ICON_FRAME` + `TEXT`. See `TodaySduiGuest`.
+
+### 5.4 Semantic Color Tokens
 
 Tokens map directly to `Theme.kt` color scheme roles rather than raw hex values in guest trees:
 
@@ -149,7 +174,7 @@ Tokens map directly to `Theme.kt` color scheme roles rather than raw hex values 
 - `SURFACE`: Surface background
 - `SURFACE_VARIANT`: Elevated/variant surface paper color
 
-### 5.4 Text Styles & Typography Roles
+### 5.5 Text Styles & Typography Roles
 
 Text styles map to Material3 typography roles defined in `Theme.kt`:
 
@@ -180,37 +205,34 @@ import kotlinx.serialization.Serializable
 data class SduiNode(
     val type: String,
     val id: String,
+    // Content
     val text: String? = null,
     val title: String? = null,
     val description: String? = null,
+    val symbol: String? = null,
+    val status: String? = null,
+    // Tokens
     val style: String? = null,
     val color: String? = null,
     val icon: String? = null,
     val variant: String? = null,
+    // Layout
     val alignment: String? = null,
     val spacing: Int? = null,
     val height: Int? = null,
     val width: Int? = null,
-    val doseId: String? = null,
-    val medicineName: String? = null,
-    val dosageLabel: String? = null,
-    val scheduledTime: String? = null,
-    val status: String? = null,
-    val enabled: Boolean? = null,
-    val action: SduiAction? = null,
-    val children: List<SduiNode> = emptyList(),
-    val extras: Map<String, String> = emptyMap(),
-    val notes: String? = null,
+    val padding: Int? = null,
+    val borderWidth: Int? = null,
+    // Indicators / input
     val progress: Int? = null,
     val segments: Int? = null,
     val selected: Boolean? = null,
-    val symbol: String? = null,
-    val padding: Int? = null,
-    val borderWidth: Int? = null,
-    val takenCount: Int? = null,
-    val pendingCount: Int? = null,
-    val skippedCount: Int? = null,
-    val totalCount: Int? = null,
+    val enabled: Boolean? = null,
+    // Interaction + tree
+    val action: SduiAction? = null,
+    val children: List<SduiNode> = emptyList(),
+    /** Escape hatch for rare component props (scheduledTime, colorTag, …). */
+    val extras: Map<String, String> = emptyMap(),
 )
 ```
 
@@ -218,7 +240,7 @@ data class SduiNode(
 
 ## 7. Host-Handled Actions Contract
 
-Interactions inside SDUI components (e.g. clicking "Mark Taken", tapping a Banner button, clicking "Add Medicine" on an Empty State) emit an `SduiAction` object up to `TodayViewModel`.
+Interactions inside SDUI components (e.g. clicking "Mark Taken", empty-state CTA, chip taps) emit an `SduiAction` object up to the host ViewModel (`action.arg` carries ids such as doseId).
 
 ### 7.1 Action Data Structure
 ```kotlin
@@ -327,7 +349,7 @@ data class DosePayload(
 2. **Backward Compatibility & Phased Migration**:
    - Keeping `MedicineRulesService` intact prevents breaking existing guest implementations or host unit tests during the SDUI transition.
 3. **Internal Integration in Guest**:
-   - Inside the Kotlin/JS guest module (`server`), `TodaySduiGuest` internally delegates string tip calculation to `MedicineRules`, composing the text directly into `BANNER` and `DOSE_CARD` nodes inside the returned `SduiNode` tree.
+   - Inside the Kotlin/JS guest module (`server`), `TodaySduiGuest` internally delegates string tip calculation to `MedicineRules`, composing the text directly into `PIXEL_CARD` (tip card) and `DOSE_CARD` nodes inside the returned `SduiNode` tree.
 
 ---
 
@@ -406,37 +428,34 @@ import kotlinx.serialization.Serializable
 data class SduiNode(
     val type: String,
     val id: String,
+    // Content
     val text: String? = null,
     val title: String? = null,
     val description: String? = null,
+    val symbol: String? = null,
+    val status: String? = null,
+    // Tokens
     val style: String? = null,
     val color: String? = null,
     val icon: String? = null,
     val variant: String? = null,
+    // Layout
     val alignment: String? = null,
     val spacing: Int? = null,
     val height: Int? = null,
     val width: Int? = null,
-    val doseId: String? = null,
-    val medicineName: String? = null,
-    val dosageLabel: String? = null,
-    val scheduledTime: String? = null,
-    val status: String? = null,
-    val enabled: Boolean? = null,
-    val action: SduiAction? = null,
-    val children: List<SduiNode> = emptyList(),
-    val extras: Map<String, String> = emptyMap(),
-    val notes: String? = null,
+    val padding: Int? = null,
+    val borderWidth: Int? = null,
+    // Indicators / input
     val progress: Int? = null,
     val segments: Int? = null,
     val selected: Boolean? = null,
-    val symbol: String? = null,
-    val padding: Int? = null,
-    val borderWidth: Int? = null,
-    val takenCount: Int? = null,
-    val pendingCount: Int? = null,
-    val skippedCount: Int? = null,
-    val totalCount: Int? = null,
+    val enabled: Boolean? = null,
+    // Interaction + tree
+    val action: SduiAction? = null,
+    val children: List<SduiNode> = emptyList(),
+    /** Escape hatch for rare component props (scheduledTime, colorTag, …). */
+    val extras: Map<String, String> = emptyMap(),
 )
 
 @Serializable

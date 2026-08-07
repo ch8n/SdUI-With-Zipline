@@ -86,6 +86,8 @@ Iterate on the **common** Compose UI from a **desktop JVM** sandbox without rebu
 
 ### How to run (commands)
 
+**Always run detached** (background + log). Do **not** block the agent shell / chat on a foreground `hotRunDesktop` process. Foreground is only for a human who wants the Gradle TTY in their own terminal.
+
 From the repo root:
 
 ```bash
@@ -94,16 +96,17 @@ export JAVA_HOME="/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
 export ANDROID_HOME="${ANDROID_HOME:-/opt/homebrew/share/android-commandlinetools}"
 export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
 
-# 2) Foreground run with automatic reload:
-./gradlew :composeApp:hotRunDesktop --auto
-
-# 3) Detached background run (recommended for AI agents & background shells):
+# 2) Detached run with automatic reload (default — agents MUST use this):
 nohup ./gradlew :composeApp:hotRunDesktop --auto > /tmp/med-hot-reload.log 2>&1 &
+# follow logs:  tail -f /tmp/med-hot-reload.log
+# stop:         pkill -f 'composeApp:hotRunDesktop'   # or kill the gradle PID
+
+# 3) Foreground only if you are babysitting the process yourself:
+# ./gradlew :composeApp:hotRunDesktop --auto
 
 # 4) Manual UI reload (if needed):
 ./gradlew :composeApp:hotReloadDesktopMain
 ```
-
 What you get:
 
 | Detail | Value |

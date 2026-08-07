@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
+import com.ch8n.medreminder.core.sdui.SduiDs
 import com.ch8n.medreminder.domain.model.DoseLog
 import com.ch8n.medreminder.domain.model.DoseSchedule
 import com.ch8n.medreminder.domain.model.DoseStatus
@@ -47,6 +48,7 @@ import com.ch8n.medreminder.presentation.components.PixelCard
 import com.ch8n.medreminder.presentation.components.PixelChip
 import com.ch8n.medreminder.presentation.components.PixelIconFrame
 import com.ch8n.medreminder.presentation.components.PixelProgressBar
+import com.ch8n.medreminder.presentation.sdui.SduiRenderNode
 import com.ch8n.medreminder.presentation.theme.PendingColor
 import com.ch8n.medreminder.presentation.theme.SkippedColor
 import com.ch8n.medreminder.presentation.theme.TakenColor
@@ -122,6 +124,10 @@ data class DesignSystemComponentDetailScreen(val componentId: String) : Screen {
                             "dose_card" -> DoseCardShowcase()
                             "empty_state" -> EmptyStateShowcase()
                             "medicine_card" -> MedicineCardShowcase()
+                            "lazy_column" -> LazyColumnShowcase()
+                            "lazy_row" -> LazyRowShowcase()
+                            "grid" -> GridShowcase()
+                            "lazy_grid" -> LazyGridShowcase()
                             else -> Text("Unknown component ID: $componentId")
                         }
                     }
@@ -599,5 +605,83 @@ private fun MedicineCardShowcase() {
 
         SectionHeader("DEFAULT TEAL TAG")
         MedicineCard(entry = entryTealDefault, onEdit = {}, onDelete = {})
+    }
+}
+
+@Composable
+private fun LazyColumnShowcase() {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        SectionHeader("LAZY COLUMN SCAFFOLDING (HEIGHT = 200 DP)")
+        val node = remember {
+            SduiDs.lazyColumn(
+                id = "lc_demo",
+                spacing = 8,
+                height = 200,
+                children = (1..5).map { i ->
+                    SduiDs.pixelBadge(id = "item_$i", text = "LAZY ITEM $i")
+                },
+            )
+        }
+        SduiRenderNode(node = node, onAction = {})
+    }
+}
+
+@Composable
+private fun LazyRowShowcase() {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        SectionHeader("LAZY ROW SCAFFOLDING")
+        val node = remember {
+            SduiDs.lazyRow(
+                id = "lr_demo",
+                spacing = 12,
+                children = (1..6).map { i ->
+                    SduiDs.pixelBadge(id = "row_item_$i", text = "CHIP $i")
+                },
+            )
+        }
+        SduiRenderNode(node = node, onAction = {})
+    }
+}
+
+@Composable
+private fun GridShowcase() {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        SectionHeader("NON-LAZY GRID (2 COLUMNS)")
+        val node = remember {
+            SduiDs.grid(
+                id = "grid_demo",
+                columns = 2,
+                spacing = 8,
+                children = (1..4).map { i ->
+                    SduiDs.pixelCard(
+                        id = "grid_item_$i",
+                        children = listOf(SduiDs.text(id = "txt_$i", text = "Grid Cell $i")),
+                    )
+                },
+            )
+        }
+        SduiRenderNode(node = node, onAction = {})
+    }
+}
+
+@Composable
+private fun LazyGridShowcase() {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        SectionHeader("LAZY VERTICAL GRID (2 COLUMNS, HEIGHT = 180 DP)")
+        val node = remember {
+            SduiDs.lazyGrid(
+                id = "lazy_grid_demo",
+                columns = 2,
+                spacing = 8,
+                height = 180,
+                children = (1..6).map { i ->
+                    SduiDs.pixelCard(
+                        id = "lazy_grid_item_$i",
+                        children = listOf(SduiDs.text(id = "txt_$i", text = "Cell $i")),
+                    )
+                },
+            )
+        }
+        SduiRenderNode(node = node, onAction = {})
     }
 }

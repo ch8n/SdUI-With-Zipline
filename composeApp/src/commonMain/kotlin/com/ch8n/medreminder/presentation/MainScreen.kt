@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -29,14 +30,14 @@ import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.koin.getScreenModel
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
-import androidx.compose.material.icons.filled.Palette
 import com.ch8n.medreminder.presentation.components.PixelButton
-import com.ch8n.medreminder.presentation.designsystem.DesignSystemCatalogContent
 import com.ch8n.medreminder.presentation.designsystem.DesignSystemComponentDetailScreen
+import com.ch8n.medreminder.presentation.designsystem.SystemSduiContent
 import com.ch8n.medreminder.presentation.medicines.MedicineFormScreen
-import com.ch8n.medreminder.presentation.medicines.MedicinesContent
+import com.ch8n.medreminder.presentation.medicines.MedicinesSduiContent
 import com.ch8n.medreminder.presentation.medicines.MedicinesViewModel
-import com.ch8n.medreminder.presentation.today.TodayContent
+import com.ch8n.medreminder.presentation.sdui.SduiNavEvent
+import com.ch8n.medreminder.presentation.today.TodaySduiContent
 import com.ch8n.medreminder.presentation.today.TodayViewModel
 
 object MainScreen : Screen {
@@ -48,6 +49,15 @@ object MainScreen : Screen {
         var selectedTab by rememberSaveable { mutableIntStateOf(0) }
         val labels = listOf("TODAY", "MEDICINES", "SYSTEM")
         val icons = listOf(Icons.Default.Home, Icons.AutoMirrored.Filled.List, Icons.Default.Palette)
+
+        val handleNavEvent: (SduiNavEvent) -> Unit = { event ->
+            when (event) {
+                SduiNavEvent.OpenAddMedicine -> navigator.push(MedicineFormScreen())
+                SduiNavEvent.SwitchToMedicinesTab -> selectedTab = 1
+                is SduiNavEvent.OpenEditMedicine -> navigator.push(MedicineFormScreen(event.medicineId))
+                is SduiNavEvent.OpenComponent -> navigator.push(DesignSystemComponentDetailScreen(event.componentId))
+            }
+        }
 
         Scaffold(
             floatingActionButton = {
@@ -118,18 +128,17 @@ object MainScreen : Screen {
             },
         ) { paddingValues ->
             when (selectedTab) {
-                0 -> TodayContent(
+                0 -> TodaySduiContent(
                     viewModel = todayViewModel,
                     modifier = Modifier.padding(paddingValues),
-                    onAdd = { navigator.push(MedicineFormScreen()) },
+                    onNavEvent = handleNavEvent,
                 )
-                1 -> MedicinesContent(
+                1 -> MedicinesSduiContent(
                     viewModel = medicinesViewModel,
                     modifier = Modifier.padding(paddingValues),
-                    onAdd = { navigator.push(MedicineFormScreen()) },
-                    onEdit = { id -> navigator.push(MedicineFormScreen(id)) },
+                    onNavEvent = handleNavEvent,
                 )
-                else -> DesignSystemCatalogContent(
+                else -> SystemSduiContent(
                     modifier = Modifier.padding(paddingValues),
                     onSelectComponent = { componentId ->
                         navigator.push(DesignSystemComponentDetailScreen(componentId))
@@ -139,4 +148,3 @@ object MainScreen : Screen {
         }
     }
 }
-

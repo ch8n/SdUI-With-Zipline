@@ -2,6 +2,14 @@ package com.ch8n.medreminder.presentation.today
 
 import cafe.adriel.voyager.core.model.StateScreenModel
 import cafe.adriel.voyager.core.model.screenModelScope
+import com.ch8n.medreminder.core.sdui.AdherenceSummaryPayload
+import com.ch8n.medreminder.core.sdui.DosePayload
+import com.ch8n.medreminder.core.sdui.SduiAction
+import com.ch8n.medreminder.core.sdui.SduiActions
+import com.ch8n.medreminder.core.sdui.SduiDoseStatuses
+import com.ch8n.medreminder.core.sdui.SduiNode
+import com.ch8n.medreminder.core.sdui.SduiScreens
+import com.ch8n.medreminder.core.sdui.TodayPayload
 import com.ch8n.medreminder.domain.model.AdherenceSummary
 import com.ch8n.medreminder.domain.model.DoseStatus
 import com.ch8n.medreminder.domain.model.TodayDose
@@ -11,10 +19,16 @@ import com.ch8n.medreminder.domain.repository.MedicineRulesRepository
 import com.ch8n.medreminder.domain.usecase.GetTodayDoses
 import com.ch8n.medreminder.domain.usecase.MarkDoseSkipped
 import com.ch8n.medreminder.domain.usecase.MarkDoseTaken
+import com.ch8n.medreminder.presentation.components.formatTime
+import com.ch8n.medreminder.presentation.sdui.SduiNavEvent
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -46,6 +60,20 @@ class TodayViewModel(
         scope = screenModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = { name, dosage -> "$name · $dosage" },
+    )
+
+    private val _navEvents = MutableSharedFlow<SduiNavEvent>(extraBufferCapacity = 1)
+    val navEvents: SharedFlow<SduiNavEvent> = _navEvents.asSharedFlow()
+
+    val tree: StateFlow<SduiNode> = combine(state, tip) { uiState, currentTip ->
+        SduiScreens.buildTodayScreen(buildPayload(uiState), currentTip)
+    }.stateIn(
+        scope = screenModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = SduiScreens.buildTodayScreen(
+            payload = TodayPayload("Today", AdherenceSummaryPayload(0, 0, 0, 0), emptyList()),
+            tip = "Add a medicine to start your routine.",
+        ),
     )
 
     private val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
@@ -91,11 +119,66 @@ class TodayViewModel(
         updateDose { markDoseSkipped(dose) }
     }
 
+    fun onSduiAction(action: SduiAction) {
+        when (action.type) {
+            SduiActions.MARK_TAKEN -> {
+                val doseId = action.arg?.toLongOrNull() ?: return
+                val dose = state.value.doses.find { it.log.id == doseId }
+                if (dose != null) {
+                    markTaken(dose)
+                }
+            }
+            SduiActions.MARK_SKIPPED -> {
+                val doseId = action.arg?.toLongOrNull() ?: return
+                val dose = state.value.doses.find { it.log.id == doseId }
+                if (dose != null) {
+                    markSkipped(dose)
+                }
+            }
+            SduiActions.OPEN_MEDICINES -> {
+                _navEvents.tryEmit(SduiNavEvent.SwitchToMedicinesTab)
+            }
+            SduiActions.OPEN_ADD_MEDICINE -> {
+                _navEvents.tryEmit(SduiNavEvent.OpenAddMedicine)
+            }
+            SduiActions.REFRESH -> {
+                refresh()
+            }
+        }
+    }
+
     private fun updateDose(action: suspend () -> Unit) {
         screenModelScope.launch(exceptionHandler) {
             action()
             refresh()
         }
+    }
+
+    private fun buildPayload(state: TodayUiState): TodayPayload {
+        return TodayPayload(
+            dateLabel = state.dateLabel,
+            summary = AdherenceSummaryPayload(
+                totalCount = state.summary.totalCount,
+                takenCount = state.summary.takenCount,
+                pendingCount = state.summary.pendingCount,
+                skippedCount = state.summary.skippedCount,
+            ),
+            doses = state.doses.map { dose ->
+                DosePayload(
+                    id = dose.log.id.toString(),
+                    medicineId = dose.medicine.id.toString(),
+                    medicineName = dose.medicine.name,
+                    dosageText = dose.medicine.dosageText,
+                    scheduledTime = formatTime(dose.schedule.hour, dose.schedule.minute),
+                    status = when (dose.status) {
+                        DoseStatus.TAKEN -> SduiDoseStatuses.TAKEN
+                        DoseStatus.SKIPPED -> SduiDoseStatuses.SKIPPED
+                        DoseStatus.PENDING -> SduiDoseStatuses.PENDING
+                    },
+                    notes = dose.medicine.notes,
+                )
+            },
+        )
     }
 
     override fun onDispose() {

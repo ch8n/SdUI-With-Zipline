@@ -125,7 +125,7 @@ fun MedicinesContent(
                                 MedicineCard(
                                     entry = entry,
                                     onEdit = { onEdit(entry.medicine.id) },
-                                    onDelete = { viewModel.delete(entry) },
+                                    onDelete = { viewModel.requestDelete(entry) },
                                 )
                             }
                         }
@@ -133,6 +133,13 @@ fun MedicinesContent(
                 }
             }
         }
+    }
+    state.pendingDelete?.let { entry ->
+        DeleteMedicineAlertDialog(
+            medicineName = entry.medicine.name,
+            onConfirm = viewModel::confirmDelete,
+            onDismiss = viewModel::cancelDelete,
+        )
     }
 }
 
