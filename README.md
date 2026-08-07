@@ -1,51 +1,49 @@
-# zipline-ui
+# zipline-ui — Medicine Reminder playground
 
-**Public playground** for [Cash App Zipline](https://github.com/cashapp/zipline) on **Kotlin Multiplatform** (Android-first), with **Compose Multiplatform** host UI.
+**Kotlin Multiplatform** medicine reminder app with **SQLite (SQLDelight)**, **MVVM + Clean Architecture**, polished **Compose Multiplatform** UI, and **Cash App Zipline** hot-swappable guest rules.
 
-The host app loads **dynamic Kotlin/JS guest code** over the network and talks to it through `ZiplineService` APIs — so you can change “backend” guest logic without shipping a new store build.
+> Public playground — not an official Cash App sample. Bootstrapped from [santimattius/kmp-zipline-example](https://github.com/santimattius/kmp-zipline-example).
 
-> Not an official Cash App sample. Bootstrapped from [santimattius/kmp-zipline-example](https://github.com/santimattius/kmp-zipline-example) (standalone Maven deps). Official monorepo samples (`cashapp/zipline`, `cashapp/redwood` Treehouse) need their parent repos.
+## Features
 
-## What this playground is for
+- **Today** — pending / taken / skipped doses, progress, mark Taken or Skip
+- **Medicines** — add / edit / delete with daily schedule time
+- **SQLite** via SQLDelight (`MedReminder.db`)
+- **Zipline hotswap** — guest `MedicineRulesService` supplies adherence tips + dose labels without reinstalling the host APK
 
-- Learn Zipline host + guest split on a real Android app
-- Experiment with dynamic Kotlin/JS delivery (`manifest.zipline.json` + `.zipline` artifacts)
-- Wire Compose UI → shared services → network-loaded guest code
-- Optional next step: full **dynamic native UI** via Cash App **Treehouse** (Redwood + Zipline)
+## Architecture
+
+```
+presentation/   Voyager screens + ScreenModels (MVVM)
+domain/         models, repository interfaces, use cases
+data/           SQLDelight repository + DriverFactory (expect/actual)
+core/           MedicineRulesService + Zipline host loader
+server/         Kotlin/JS guest bound as MedicineRulesService
+```
 
 ## Modules
 
 | Module | Role |
 |--------|------|
-| `composeApp` | Compose Multiplatform host UI (Android + iOS targets) |
-| `core` | Shared `ZiplineService` + host `ZiplineLoader` |
-| `server` | Kotlin/JS guest (Zipline Gradle plugin) → served artifacts |
+| `composeApp` | Host UI + SQLDelight + domain/data |
+| `core` | Shared Zipline service API + host loader |
+| `server` | Hot-swappable JS guest |
 
 ## Stack
 
-- Zipline **1.17.0**
-- Kotlin **2.0.21** · AGP **8.5.2** · Compose Multiplatform **1.7.0**
-- JVM toolchain **17**
+- Zipline **1.17.0** · SQLDelight **2.0.2**
+- Kotlin **2.0.21** · AGP **8.5.2** · Compose Multiplatform **1.7**
+- Voyager · Koin · kotlinx-datetime · JVM **17**
 
 ## Prerequisites
 
 - **JDK 17**
-- **Android SDK** (platform **34** + build-tools) and `local.properties` with `sdk.dir=…` (file is gitignored)
-- Optional: [Android CLI](https://developer.android.com/tools/agents/android-cli) (`android`) for emulator/SDK helpers
-
-Example env (macOS Homebrew):
+- **Android SDK** + `local.properties` → `sdk.dir=…` (gitignored)
 
 ```bash
 export JAVA_HOME="$(/usr/libexec/java_home -v 17 2>/dev/null || echo /opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home)"
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
-export ANDROID_SDK_ROOT="$ANDROID_HOME"
 export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
-```
-
-Create `local.properties` at the repo root:
-
-```properties
-sdk.dir=/path/to/your/Android/sdk
 ```
 
 ## Build
@@ -54,51 +52,41 @@ sdk.dir=/path/to/your/Android/sdk
 ./gradlew :server:compileDevelopmentExecutableKotlinJsZipline :composeApp:assembleDebug
 ```
 
-- Debug APK: `composeApp/build/outputs/apk/debug/composeApp-debug.apk`
-- Zipline guest output: `server/build/zipline/Development/` (includes `manifest.zipline.json`)
+- APK: `composeApp/build/outputs/apk/debug/composeApp-debug.apk`
+- Guest: `server/build/zipline/Development/` (`manifest.zipline.json`)
 
-## Run (dynamic guest)
+## Run with KMM / Zipline hotswap
 
-1. **Serve guest artifacts** on port **8080**:
+1. **Compile guest + host** (above).
+2. **Serve guest artifacts** on port **8080**:
 
    ```bash
    python3 -m http.server 8080 --directory server/build/zipline/Development
    ```
 
-   Manifest URL: `http://localhost:8080/manifest.zipline.json`
-
-2. **Install the host app**:
+3. **Install host** (emulator uses `10.0.2.2:8080`):
 
    ```bash
    ./gradlew :composeApp:installDebug
    ```
 
-Emulator → host loopback is usually `10.0.2.2:8080` (see `Dependencies.android.kt`).  
-Physical device → use your machine’s LAN IP for the manifest URL.
+4. **Hot-swap tip text**: edit `server/.../MedicineRules.kt` → recompile server → host reloads manifest (~500ms poll) and shows the new adherence tip without a new Play Store build.
 
-## VS Code (optional)
+```bash
+./gradlew :server:compileDevelopmentExecutableKotlinJsZipline
+# leave python http.server running; open/refresh the app
+```
 
-Workspace hints under `.vscode/`:
+## Packages / application id
 
-- Recommended extensions (Kotlin by JetBrains, Java/Gradle pack, IntelliJ keybindings, …)
-- Tasks: assemble / install / compile guest / serve guest
-
-Copy/adapt JDK & SDK paths in your own User settings or shell env — committed workspace files stay portable where possible.
-
-IntelliJ-style shortcuts: install [`k--kato.intellij-idea-keybindings`](https://marketplace.visualstudio.com/items?itemName=k--kato.intellij-idea-keybindings).
-
-**Note:** There is no full Jetpack Compose `@Preview` in VS Code. Use an emulator/device, or Android Studio for previews/profiler.
-
-## Ideas / next experiments
-
-- [ ] Rebrand packages from `com.santimattius.*` to your namespace  
-- [ ] Bump Zipline host/runtime pair  
-- [ ] Explore Treehouse / Redwood for dynamic widgets  
-- [ ] CI that builds guest + host on every PR  
+| Piece | Value |
+|-------|--------|
+| Application id | `com.ch8n.medreminder` |
+| App / host code | `com.ch8n.medreminder` |
+| Zipline core | `com.ch8n.medreminder.core` |
+| Guest server | `com.ch8n.medreminder.server` |
+| SQLDelight | `com.ch8n.medreminder.data.local.db` |
 
 ## License / credit
 
-Upstream example: [santimattius/kmp-zipline-example](https://github.com/santimattius/kmp-zipline-example).  
-Zipline: [cashapp/zipline](https://github.com/cashapp/zipline) (Apache-2.0).
-
-This playground is shared for learning and experimentation.
+Playground for learning Zipline + KMP. Original skeleton: santimattius/kmp-zipline-example.

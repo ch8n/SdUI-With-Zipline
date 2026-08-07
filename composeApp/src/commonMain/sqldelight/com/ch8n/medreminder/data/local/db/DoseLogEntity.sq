@@ -1,0 +1,50 @@
+CREATE TABLE DoseLogEntity (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    medicineId INTEGER NOT NULL,
+    scheduleId INTEGER,
+    scheduledForEpochMs INTEGER NOT NULL,
+    takenAtEpochMs INTEGER,
+    status TEXT NOT NULL
+);
+
+CREATE INDEX doseLogDayIndex ON DoseLogEntity(scheduledForEpochMs);
+
+countLogForScheduleAt:
+SELECT COUNT(*) FROM DoseLogEntity
+WHERE scheduleId = ? AND scheduledForEpochMs = ?;
+
+insertDoseLog:
+INSERT INTO DoseLogEntity(medicineId, scheduleId, scheduledForEpochMs, takenAtEpochMs, status)
+VALUES (?, ?, ?, ?, ?);
+
+updateDoseLog:
+UPDATE DoseLogEntity
+SET takenAtEpochMs = ?, status = ?
+WHERE id = ?;
+
+deleteLogsForMedicine:
+DELETE FROM DoseLogEntity WHERE medicineId = ?;
+
+selectTodayDoses:
+SELECT
+    m.id AS medicineId,
+    m.name AS medicineName,
+    m.dosageText AS medicineDosageText,
+    m.notes AS medicineNotes,
+    m.colorTag AS medicineColorTag,
+    m.createdAtEpochMs AS medicineCreatedAtEpochMs,
+    s.id AS scheduleId,
+    s.medicineId AS scheduleMedicineId,
+    s.hour AS scheduleHour,
+    s.minute AS scheduleMinute,
+    s.daysOfWeekMask AS scheduleDaysOfWeekMask,
+    s.enabled AS scheduleEnabled,
+    l.id AS logId,
+    l.scheduledForEpochMs AS logScheduledForEpochMs,
+    l.takenAtEpochMs AS logTakenAtEpochMs,
+    l.status AS logStatus
+FROM MedicineEntity m
+JOIN DoseScheduleEntity s ON s.medicineId = m.id
+JOIN DoseLogEntity l ON l.scheduleId = s.id
+WHERE l.scheduledForEpochMs >= ? AND l.scheduledForEpochMs < ?
+ORDER BY s.hour, s.minute, m.name COLLATE NOCASE;

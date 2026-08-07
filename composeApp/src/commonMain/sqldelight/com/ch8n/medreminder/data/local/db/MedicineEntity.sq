@@ -1,0 +1,29 @@
+CREATE TABLE MedicineEntity (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    dosageText TEXT NOT NULL,
+    notes TEXT,
+    colorTag TEXT,
+    createdAtEpochMs INTEGER NOT NULL
+);
+
+selectAllMedicines:
+SELECT * FROM MedicineEntity ORDER BY name COLLATE NOCASE;
+
+selectMedicineById:
+SELECT * FROM MedicineEntity WHERE id = ?;
+
+selectLatestMedicineId:
+SELECT id FROM MedicineEntity ORDER BY id DESC LIMIT 1;
+
+insertMedicine:
+INSERT INTO MedicineEntity(name, dosageText, notes, colorTag, createdAtEpochMs)
+VALUES (?, ?, ?, ?, ?);
+
+updateMedicine:
+UPDATE MedicineEntity
+SET name = ?, dosageText = ?, notes = ?, colorTag = ?
+WHERE id = ?;
+
+deleteMedicine:
+DELETE FROM MedicineEntity WHERE id = ?;

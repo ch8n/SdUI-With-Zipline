@@ -1,0 +1,31 @@
+CREATE TABLE DoseScheduleEntity (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    medicineId INTEGER NOT NULL,
+    hour INTEGER NOT NULL,
+    minute INTEGER NOT NULL,
+    daysOfWeekMask INTEGER NOT NULL DEFAULT 127,
+    enabled INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE INDEX doseScheduleMedicineIndex ON DoseScheduleEntity(medicineId);
+
+selectScheduleForMedicine:
+SELECT * FROM DoseScheduleEntity WHERE medicineId = ? ORDER BY id LIMIT 1;
+
+selectEnabledSchedules:
+SELECT * FROM DoseScheduleEntity WHERE enabled = 1;
+
+selectLatestScheduleId:
+SELECT id FROM DoseScheduleEntity ORDER BY id DESC LIMIT 1;
+
+insertSchedule:
+INSERT INTO DoseScheduleEntity(medicineId, hour, minute, daysOfWeekMask, enabled)
+VALUES (?, ?, ?, ?, ?);
+
+updateSchedule:
+UPDATE DoseScheduleEntity
+SET hour = ?, minute = ?, daysOfWeekMask = ?, enabled = ?
+WHERE id = ?;
+
+deleteSchedulesForMedicine:
+DELETE FROM DoseScheduleEntity WHERE medicineId = ?;

@@ -1,0 +1,98 @@
+package com.ch8n.medreminder.presentation.today
+
+import cafe.adriel.voyager.core.model.StateScreenModel
+import cafe.adriel.voyager.core.model.screenModelScope
+import com.ch8n.medreminder.core.ServerManager
+import com.ch8n.medreminder.core.DoseLabelFormatter
+import com.ch8n.medreminder.domain.model.AdherenceSummary
+import com.ch8n.medreminder.domain.model.DoseStatus
+import com.ch8n.medreminder.domain.model.TodayDose
+import com.ch8n.medreminder.domain.usecase.GetTodayDoses
+import com.ch8n.medreminder.domain.usecase.MarkDoseSkipped
+import com.ch8n.medreminder.domain.usecase.MarkDoseTaken
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class TodayUiState(
+    val dateLabel: String = "Today",
+    val doses: List<TodayDose> = emptyList(),
+    val summary: AdherenceSummary = AdherenceSummary(),
+    val isLoading: Boolean = true,
+    val error: String? = null,
+)
+
+class TodayViewModel(
+    private val getTodayDoses: GetTodayDoses,
+    private val markDoseTaken: MarkDoseTaken,
+    private val markDoseSkipped: MarkDoseSkipped,
+    private val serverManager: ServerManager,
+) : StateScreenModel<TodayUiState>(TodayUiState()) {
+    private var refreshJob: Job? = null
+
+    val tip: StateFlow<String> = serverManager.data.stateIn(
+        scope = screenModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = "Add a medicine to start your routine.",
+    )
+
+    val doseLabel: StateFlow<DoseLabelFormatter> = serverManager.doseLabel.stateIn(
+        scope = screenModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = { name, dosage -> "$name · $dosage" },
+    )
+
+    private val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
+        mutableState.update {
+            it.copy(isLoading = false, error = throwable.message ?: "Could not load today’s doses")
+        }
+    }
+
+    init {
+        serverManager.start()
+        refresh()
+    }
+
+    fun refresh() {
+        refreshJob?.cancel()
+        refreshJob = screenModelScope.launch(exceptionHandler) {
+            mutableState.update { it.copy(isLoading = true, error = null) }
+            val result = getTodayDoses()
+            mutableState.value = TodayUiState(
+                dateLabel = result.dateLabel,
+                doses = result.doses,
+                summary = result.summary,
+                isLoading = false,
+            )
+            serverManager.updateAdherence(
+                takenCount = result.summary.takenCount,
+                pendingCount = result.summary.pendingCount,
+                skippedCount = result.summary.skippedCount,
+            )
+        }
+    }
+
+    fun markTaken(dose: TodayDose) {
+        updateDose { markDoseTaken(dose) }
+    }
+
+    fun markSkipped(dose: TodayDose) {
+        updateDose { markDoseSkipped(dose) }
+    }
+
+    private fun updateDose(action: suspend () -> Unit) {
+        screenModelScope.launch(exceptionHandler) {
+            action()
+            refresh()
+        }
+    }
+
+    override fun onDispose() {
+        serverManager.stop()
+        super.onDispose()
+    }
+}

@@ -52,7 +52,7 @@ kotlin {
 
 android {
     compileSdk = libs.versions.android.compileSdk.get().toInt()
-    namespace = "com.santimattius.kmp.core"
+    namespace = "com.ch8n.medreminder.core"
     defaultConfig {
         minSdk = libs.versions.android.minSdk.get().toInt()
     }

@@ -28,7 +28,7 @@ kotlin {
 }
 
 zipline {
-    mainFunction.set("com.santimattius.server.main")
+    mainFunction.set("com.ch8n.medreminder.server.main")
 }
 
 plugins.withType<YarnPlugin> {
