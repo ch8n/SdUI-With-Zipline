@@ -2,7 +2,9 @@ package com.ch8n.medreminder.di
 
 import app.cash.sqldelight.db.SqlDriver
 import com.ch8n.medreminder.data.local.MedicineRepositoryImpl
+import com.ch8n.medreminder.data.rules.MedicineRulesRepositoryImpl
 import com.ch8n.medreminder.domain.repository.MedicineRepository
+import com.ch8n.medreminder.domain.repository.MedicineRulesRepository
 import com.ch8n.medreminder.domain.usecase.AddMedicine
 import com.ch8n.medreminder.domain.usecase.DeleteMedicine
 import com.ch8n.medreminder.domain.usecase.GetMedicine
@@ -20,6 +22,7 @@ import org.koin.dsl.module
 
 val sharedModules = module {
     single<MedicineRepository> { MedicineRepositoryImpl(get<SqlDriver>()) }
+    single<MedicineRulesRepository> { MedicineRulesRepositoryImpl(get()) }
     factoryOf(::AddMedicine)
     factoryOf(::UpdateMedicine)
     factoryOf(::DeleteMedicine)

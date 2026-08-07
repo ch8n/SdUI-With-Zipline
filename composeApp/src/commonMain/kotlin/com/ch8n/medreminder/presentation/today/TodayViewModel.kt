@@ -2,15 +2,15 @@ package com.ch8n.medreminder.presentation.today
 
 import cafe.adriel.voyager.core.model.StateScreenModel
 import cafe.adriel.voyager.core.model.screenModelScope
-import com.ch8n.medreminder.core.ServerManager
-import com.ch8n.medreminder.core.DoseLabelFormatter
 import com.ch8n.medreminder.domain.model.AdherenceSummary
 import com.ch8n.medreminder.domain.model.DoseStatus
 import com.ch8n.medreminder.domain.model.TodayDose
+import com.ch8n.medreminder.domain.repository.DoseLabelFormatter
+import com.ch8n.medreminder.domain.repository.MedicineRepository
+import com.ch8n.medreminder.domain.repository.MedicineRulesRepository
 import com.ch8n.medreminder.domain.usecase.GetTodayDoses
 import com.ch8n.medreminder.domain.usecase.MarkDoseSkipped
 import com.ch8n.medreminder.domain.usecase.MarkDoseTaken
-import com.ch8n.medreminder.domain.repository.MedicineRepository
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted
@@ -31,18 +31,18 @@ class TodayViewModel(
     private val getTodayDoses: GetTodayDoses,
     private val markDoseTaken: MarkDoseTaken,
     private val markDoseSkipped: MarkDoseSkipped,
-    private val serverManager: ServerManager,
+    private val medicineRulesRepository: MedicineRulesRepository,
     private val medicineRepository: MedicineRepository,
 ) : StateScreenModel<TodayUiState>(TodayUiState()) {
     private var refreshJob: Job? = null
 
-    val tip: StateFlow<String> = serverManager.data.stateIn(
+    val tip: StateFlow<String> = medicineRulesRepository.tip.stateIn(
         scope = screenModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = "Add a medicine to start your routine.",
     )
 
-    val doseLabel: StateFlow<DoseLabelFormatter> = serverManager.doseLabel.stateIn(
+    val doseLabel: StateFlow<DoseLabelFormatter> = medicineRulesRepository.doseLabel.stateIn(
         scope = screenModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = { name, dosage -> "$name · $dosage" },
@@ -55,7 +55,7 @@ class TodayViewModel(
     }
 
     init {
-        serverManager.start()
+        medicineRulesRepository.start()
         refresh()
         screenModelScope.launch {
             medicineRepository.observeMedicines().collect {
@@ -75,7 +75,7 @@ class TodayViewModel(
                 summary = result.summary,
                 isLoading = false,
             )
-            serverManager.updateAdherence(
+            medicineRulesRepository.updateAdherence(
                 takenCount = result.summary.takenCount,
                 pendingCount = result.summary.pendingCount,
                 skippedCount = result.summary.skippedCount,
@@ -99,7 +99,7 @@ class TodayViewModel(
     }
 
     override fun onDispose() {
-        serverManager.stop()
+        medicineRulesRepository.stop()
         super.onDispose()
     }
 }

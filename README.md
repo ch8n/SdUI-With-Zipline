@@ -13,13 +13,7 @@
 
 ## Architecture
 
-```
-presentation/   Voyager screens + ScreenModels (MVVM)
-domain/         models, repository interfaces, use cases
-data/           SQLDelight repository + DriverFactory (expect/actual)
-core/           MedicineRulesService + Zipline host loader
-server/         Kotlin/JS guest bound as MedicineRulesService
-```
+For complete architectural guidelines, Clean Architecture + MVVM layer boundaries, and Zipline host/guest component mappings, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Modules
 
@@ -140,7 +134,7 @@ In IntelliJ / Android Studio with the Kotlin Multiplatform plugin: open `compose
 
 - Full SQLDelight stack via JDBC SQLite (`DriverFactory` desktop → `MedReminder.db` under `java.io.tmpdir`).
 - Koin from `desktopMain/Main.kt` (`sharedModules` + `presentationModule` + desktop `platformModule`).
-- `ServerManager` is a **static stub** (`DesktopServerManager`) — no Zipline host on desktop. Android/iOS Zipline paths are unchanged.
+- `MedicineRulesUseCase` is a **static stub** (`DesktopMedicineRulesUseCase`) — no Zipline host on desktop. Android/iOS Zipline paths are unchanged.
 
 > **Note:** **Compose UI hot reload** (desktop) ≠ **Zipline guest hot-swap** (Android). Zipline steps are in the section above.
 ## Packages / application id

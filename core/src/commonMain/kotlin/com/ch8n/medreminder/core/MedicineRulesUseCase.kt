@@ -5,7 +5,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 typealias DoseLabelFormatter = (medicineName: String, dosageText: String) -> String
 
-interface ServerManager {
+/**
+ * Platform host for dynamic medicine rules (Zipline on Android/iOS, stub on desktop).
+ * Named as a use-case-style entry so presentation/data never talk about "managers".
+ */
+interface MedicineRulesUseCase {
 
     val data: MutableStateFlow<String>
     val doseLabel: MutableStateFlow<DoseLabelFormatter>

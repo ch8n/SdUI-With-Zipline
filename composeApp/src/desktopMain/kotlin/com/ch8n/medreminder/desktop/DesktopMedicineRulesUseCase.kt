@@ -1,13 +1,13 @@
 package com.ch8n.medreminder.desktop
 
 import com.ch8n.medreminder.core.DoseLabelFormatter
-import com.ch8n.medreminder.core.ServerManager
+import com.ch8n.medreminder.core.MedicineRulesUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 
-class DesktopServerManager(
+class DesktopMedicineRulesUseCase(
     override val scope: CoroutineScope,
-) : ServerManager {
+) : MedicineRulesUseCase {
 
     override val data = MutableStateFlow(
         "Desktop sandbox — Zipline host is off. Static tip + identity dose labels."

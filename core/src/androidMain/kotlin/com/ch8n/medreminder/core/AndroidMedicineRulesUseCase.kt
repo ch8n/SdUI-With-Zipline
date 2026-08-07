@@ -8,10 +8,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import okhttp3.OkHttpClient
 import java.util.concurrent.Executors
 
-class AndroidServerManager(
+class AndroidMedicineRulesUseCase(
     private val manifestUrl: String,
     override val scope: CoroutineScope
-) : ServerManager {
+) : MedicineRulesUseCase {
 
     private val ziplineExecutorService = Executors.newSingleThreadExecutor { Thread(it, "Zipline") }
     private val ziplineDispatcher = ziplineExecutorService.asCoroutineDispatcher()

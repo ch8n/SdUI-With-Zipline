@@ -7,10 +7,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import platform.Foundation.NSURLSession
 
-class IOSServerManager(
+class IosMedicineRulesUseCase(
     private val manifestUrl: String,
     override val scope: CoroutineScope
-) : ServerManager {
+) : MedicineRulesUseCase {
 
     private val ziplineDispatcher = Dispatchers.Main
     private val urlSession = NSURLSession.sharedSession
