@@ -20,19 +20,19 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -42,17 +42,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.koin.getScreenModel
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
-import androidx.compose.material3.FilterChip
 import com.ch8n.medreminder.presentation.components.EmptyState
 import com.ch8n.medreminder.presentation.components.MedicineCard
+import com.ch8n.medreminder.presentation.components.PixelBadge
+import com.ch8n.medreminder.presentation.components.PixelButton
+import com.ch8n.medreminder.presentation.components.PixelCard
+import com.ch8n.medreminder.presentation.components.PixelChip
 import com.ch8n.medreminder.presentation.components.formatTime
 import org.koin.compose.koinInject
 
@@ -70,13 +75,25 @@ fun MedicinesContent(
         enter = fadeIn() + slideInVertically(initialOffsetY = { it / 10 }),
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            Column(modifier = Modifier.padding(start = 20.dp, top = 24.dp, end = 20.dp, bottom = 14.dp)) {
-                Text("Your medicines", style = MaterialTheme.typography.headlineSmall)
-                Text(
-                    "A calm, simple rhythm for every day.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f),
-                    modifier = Modifier.padding(top = 4.dp),
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Your medicines", style = MaterialTheme.typography.headlineSmall)
+                    Text(
+                        "A calm, simple rhythm for every day.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f),
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
+                PixelBadge(
+                    text = "${state.entries.size} ITEMS",
+                    color = MaterialTheme.colorScheme.primary,
                 )
             }
             AnimatedContent(
@@ -91,7 +108,7 @@ fun MedicinesContent(
                         message = "Set up your first daily reminder in less than a minute.",
                         actionLabel = "Add medicine",
                         onAction = onAdd,
-                        modifier = Modifier.padding(top = 36.dp),
+                        modifier = Modifier.padding(top = 24.dp),
                     )
                 } else {
                     LazyColumn(
@@ -162,40 +179,76 @@ private fun MedicineFormContent(
     onColorChanged: (String) -> Unit,
     onSave: () -> Unit,
 ) {
+    val textFieldColors = OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = MaterialTheme.colorScheme.primary,
+        unfocusedBorderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
+    )
+    val textFieldShape = RoundedCornerShape(4.dp)
+
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (isEditing) "Edit medicine" else "Add medicine") },
+                title = {
+                    Text(
+                        if (isEditing) "EDIT MEDICINE" else "ADD MEDICINE",
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    Surface(
+                        onClick = onBack,
+                        shape = RoundedCornerShape(4.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)),
+                        modifier = Modifier.padding(start = 12.dp, end = 8.dp),
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back",
+                            modifier = Modifier.padding(6.dp).size(18.dp),
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
         },
         bottomBar = {
-            Surface(shadowElevation = 8.dp) {
-                Button(
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f)),
+            ) {
+                PixelButton(
                     onClick = onSave,
                     enabled = !state.isSaving,
                     modifier = Modifier.fillMaxWidth().padding(16.dp).imePadding(),
                 ) {
                     if (state.isSaving) {
-                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onPrimary,
+                        )
                     } else {
-                        Icon(Icons.Default.Check, contentDescription = null)
-                        Text(if (isEditing) "Save changes" else "Save medicine", modifier = Modifier.padding(start = 8.dp))
+                        Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text(
+                            text = if (isEditing) "SAVE CHANGES" else "SAVE MEDICINE",
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier.padding(start = 8.dp),
+                        )
                     }
                 }
             }
         },
     ) { paddingValues ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(paddingValues).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text("Medicine details", style = MaterialTheme.typography.titleLarge)
+            Text("DETAILS //", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
             OutlinedTextField(
                 value = state.name,
                 onValueChange = onNameChanged,
@@ -203,6 +256,8 @@ private fun MedicineFormContent(
                 label = { Text("Name") },
                 placeholder = { Text("e.g. Vitamin D3") },
                 singleLine = true,
+                shape = textFieldShape,
+                colors = textFieldColors,
             )
             OutlinedTextField(
                 value = state.dosageText,
@@ -211,6 +266,8 @@ private fun MedicineFormContent(
                 label = { Text("Dosage") },
                 placeholder = { Text("e.g. 1000 IU") },
                 singleLine = true,
+                shape = textFieldShape,
+                colors = textFieldColors,
             )
             OutlinedTextField(
                 value = state.notes,
@@ -220,8 +277,11 @@ private fun MedicineFormContent(
                 placeholder = { Text("Take with water") },
                 minLines = 2,
                 maxLines = 3,
+                shape = textFieldShape,
+                colors = textFieldColors,
             )
-            Text("Daily reminder", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 10.dp))
+
+            Text("REMINDER TIME //", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                 OutlinedTextField(
                     value = state.hour,
@@ -230,6 +290,8 @@ private fun MedicineFormContent(
                     label = { Text("Hour (00-23)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
+                    shape = textFieldShape,
+                    colors = textFieldColors,
                 )
                 OutlinedTextField(
                     value = state.minute,
@@ -238,34 +300,48 @@ private fun MedicineFormContent(
                     label = { Text("Minute (00-59)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
+                    shape = textFieldShape,
+                    colors = textFieldColors,
                 )
-                Column(modifier = Modifier.weight(1.35f).padding(top = 8.dp)) {
-                    Text("Time preview", style = MaterialTheme.typography.labelLarge)
+                PixelCard(
+                    modifier = Modifier.weight(1.35f).padding(top = 8.dp),
+                    backgroundColor = MaterialTheme.colorScheme.primaryContainer,
+                    borderColor = MaterialTheme.colorScheme.onSurface,
+                    borderWidth = 1.5.dp,
+                    contentPadding = 8.dp,
+                ) {
+                    Text("PREVIEW", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
                     Text(
                         formatTime(state.hour.toIntOrNull() ?: 0, state.minute.toIntOrNull() ?: 0),
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Monospace),
                         color = MaterialTheme.colorScheme.primary,
                     )
                 }
             }
-            Text("Schedule days", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 10.dp))
+
+            Text("SCHEDULE DAYS //", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 10.dp))
             DayOfWeekSelector(
                 selectedMask = state.daysOfWeekMask,
                 onMaskChanged = onDaysOfWeekMaskChanged,
             )
-            Text("Color tag", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 10.dp))
+
+            Text("COLOR TAG //", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                listOf("mint" to Color(0xFF56AFA2), "coral" to Color(0xFFE58D83), "lavender" to Color(0xFF9C8ED7), "sun" to Color(0xFFE5B44E)).forEach { (tag, color) ->
+                listOf("mint" to Color(0xFF0E7C7B), "coral" to Color(0xFFE58D83), "lavender" to Color(0xFF9C8ED7), "sun" to Color(0xFFE5B44E)).forEach { (tag, color) ->
                     Surface(
-                        modifier = Modifier.size(42.dp).clickable { onColorChanged(tag) },
-                        shape = CircleShape,
+                        modifier = Modifier.size(40.dp).clickable { onColorChanged(tag) },
+                        shape = RoundedCornerShape(4.dp),
                         color = color,
-                        border = if (state.colorTag == tag) BorderStroke(3.dp, MaterialTheme.colorScheme.onSurface) else null,
+                        border = BorderStroke(
+                            if (state.colorTag == tag) 3.dp else 1.5.dp,
+                            if (state.colorTag == tag) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
+                        ),
                     ) {}
                 }
             }
+
             state.error?.let { error ->
-                Text(error, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 4.dp))
+                Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 4.dp))
             }
         }
     }
@@ -277,8 +353,8 @@ fun DayOfWeekSelector(
     onMaskChanged: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val days = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    val days = listOf("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN")
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -286,7 +362,7 @@ fun DayOfWeekSelector(
             days.forEachIndexed { index, dayName ->
                 val dayBit = 1 shl index
                 val isSelected = (selectedMask and dayBit) != 0
-                FilterChip(
+                PixelChip(
                     selected = isSelected,
                     onClick = {
                         val newMask = selectedMask xor dayBit
@@ -294,19 +370,13 @@ fun DayOfWeekSelector(
                             onMaskChanged(newMask)
                         }
                     },
-                    label = {
-                        Text(
-                            text = dayName,
-                            style = MaterialTheme.typography.labelSmall,
-                        )
-                    },
+                    label = dayName,
                     modifier = Modifier.weight(1f),
                 )
             }
         }
-        Text(
+        PixelBadge(
             text = formatDaysOfWeekMask(selectedMask),
-            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.primary,
         )
     }
@@ -314,14 +384,14 @@ fun DayOfWeekSelector(
 
 fun formatDaysOfWeekMask(mask: Int): String {
     return when (mask) {
-        127 -> "Repeats every day"
-        31 -> "Repeats weekdays (Mon–Fri)"
-        96 -> "Repeats weekends (Sat–Sun)"
+        127 -> "REPEATS EVERY DAY"
+        31 -> "REPEATS WEEKDAYS (MON–FRI)"
+        96 -> "REPEATS WEEKENDS (SAT–SUN)"
         else -> {
-            val names = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+            val names = listOf("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN")
             val selected = names.filterIndexed { index, _ -> (mask and (1 shl index)) != 0 }
-            if (selected.isEmpty()) "No days selected"
-            else "Repeats on ${selected.joinToString(", ")}"
+            if (selected.isEmpty()) "NO DAYS SELECTED"
+            else "REPEATS ON ${selected.joinToString(", ")}"
         }
     }
 }

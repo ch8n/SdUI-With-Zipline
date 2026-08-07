@@ -1,8 +1,7 @@
 package com.ch8n.medreminder.presentation.components
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,17 +9,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.AccessTime
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -36,50 +33,72 @@ fun MedicineCard(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(
+    PixelCard(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        backgroundColor = MaterialTheme.colorScheme.surface,
+        borderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
+        borderWidth = 1.5.dp,
+        contentPadding = 14.dp,
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier.size(48.dp).background(tagColor(entry.medicine.colorTag), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("M", style = MaterialTheme.typography.titleLarge, color = Color.White)
-            }
+            PixelIconFrame(
+                symbol = entry.medicine.name.take(1).uppercase(),
+                containerColor = tagColor(entry.medicine.colorTag),
+                contentColor = Color.White,
+                borderColor = MaterialTheme.colorScheme.onSurface,
+                size = 46.dp,
+            )
             Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(entry.medicine.name, style = MaterialTheme.typography.titleLarge)
                 Text(
                     entry.medicine.dosageText,
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.68f),
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         Icons.Default.AccessTime,
                         contentDescription = null,
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier.size(14.dp),
                         tint = MaterialTheme.colorScheme.primary,
                     )
                     Text(
-                        text = "${com.ch8n.medreminder.presentation.medicines.formatDaysOfWeekMask(entry.schedule.daysOfWeekMask)} at ${formatTime(entry.schedule.hour, entry.schedule.minute)}",
-                        style = MaterialTheme.typography.labelLarge,
+                        text = "${com.ch8n.medreminder.presentation.medicines.formatDaysOfWeekMask(entry.schedule.daysOfWeekMask)} AT ${formatTime(entry.schedule.hour, entry.schedule.minute)}",
+                        style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(start = 5.dp),
                     )
                 }
             }
-            IconButton(onClick = onEdit) {
-                Icon(Icons.Default.Edit, contentDescription = "Edit ${entry.medicine.name}")
+            Surface(
+                onClick = onEdit,
+                shape = RoundedCornerShape(4.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f)),
+                modifier = Modifier.padding(end = 4.dp),
+            ) {
+                Icon(
+                    Icons.Default.Edit,
+                    contentDescription = "Edit ${entry.medicine.name}",
+                    modifier = Modifier.padding(8.dp).size(16.dp),
+                )
             }
-            IconButton(onClick = onDelete) {
-                Icon(Icons.Default.Delete, contentDescription = "Delete ${entry.medicine.name}", tint = MaterialTheme.colorScheme.error)
+            Surface(
+                onClick = onDelete,
+                shape = RoundedCornerShape(4.dp),
+                color = MaterialTheme.colorScheme.error.copy(alpha = 0.12f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
+            ) {
+                Icon(
+                    Icons.Default.Delete,
+                    contentDescription = "Delete ${entry.medicine.name}",
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(8.dp).size(16.dp),
+                )
             }
         }
     }
@@ -89,5 +108,5 @@ private fun tagColor(tag: String?): Color = when (tag) {
     "coral" -> Color(0xFFE58D83)
     "lavender" -> Color(0xFF9C8ED7)
     "sun" -> Color(0xFFE5B44E)
-    else -> Color(0xFF56AFA2)
+    else -> Color(0xFF0E7C7B)
 }

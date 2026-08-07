@@ -1,25 +1,35 @@
 package com.ch8n.medreminder.presentation
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.List
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.core.screen.Screen
+import cafe.adriel.voyager.koin.getScreenModel
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
-import cafe.adriel.voyager.koin.getScreenModel
+import com.ch8n.medreminder.presentation.components.PixelButton
 import com.ch8n.medreminder.presentation.medicines.MedicineFormScreen
 import com.ch8n.medreminder.presentation.medicines.MedicinesContent
 import com.ch8n.medreminder.presentation.medicines.MedicinesViewModel
@@ -33,24 +43,71 @@ object MainScreen : Screen {
         val todayViewModel = getScreenModel<TodayViewModel>()
         val medicinesViewModel = getScreenModel<MedicinesViewModel>()
         var selectedTab by rememberSaveable { mutableIntStateOf(0) }
-        val labels = listOf("Today", "Medicines")
-        val icons = listOf(Icons.Default.Home, Icons.Default.List)
+        val labels = listOf("TODAY", "MEDICINES")
+        val icons = listOf(Icons.Default.Home, Icons.AutoMirrored.Filled.List)
 
         Scaffold(
             floatingActionButton = {
-                FloatingActionButton(onClick = { navigator.push(MedicineFormScreen()) }) {
-                    Icon(Icons.Default.Add, contentDescription = "Add medicine")
+                PixelButton(
+                    onClick = { navigator.push(MedicineFormScreen()) },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    borderColor = MaterialTheme.colorScheme.onSurface,
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = "Add medicine", modifier = Modifier.size(20.dp))
+                    Text(
+                        text = "ADD",
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.padding(start = 6.dp),
+                    )
                 }
             },
             bottomBar = {
-                NavigationBar {
-                    labels.forEachIndexed { index, label ->
-                        NavigationBarItem(
-                            selected = selectedTab == index,
-                            onClick = { selectedTab = index },
-                            icon = { Icon(icons[index], contentDescription = null) },
-                            label = { Text(label) },
-                        )
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f)),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(64.dp)
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        labels.forEachIndexed { index, label ->
+                            val selected = selectedTab == index
+                            Surface(
+                                onClick = { selectedTab = index },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(4.dp),
+                                color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(
+                                    1.5.dp,
+                                    if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+                                ),
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(vertical = 10.dp),
+                                    horizontalArrangement = Arrangement.Center,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Icon(
+                                        imageVector = icons[index],
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                        tint = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                                    )
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                                        modifier = Modifier.padding(start = 8.dp),
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             },
@@ -58,12 +115,12 @@ object MainScreen : Screen {
             when (selectedTab) {
                 0 -> TodayContent(
                     viewModel = todayViewModel,
-                    modifier = androidx.compose.ui.Modifier.padding(paddingValues),
+                    modifier = Modifier.padding(paddingValues),
                     onAdd = { navigator.push(MedicineFormScreen()) },
                 )
                 else -> MedicinesContent(
                     viewModel = medicinesViewModel,
-                    modifier = androidx.compose.ui.Modifier.padding(paddingValues),
+                    modifier = Modifier.padding(paddingValues),
                     onAdd = { navigator.push(MedicineFormScreen()) },
                     onEdit = { id -> navigator.push(MedicineFormScreen(id)) },
                 )
