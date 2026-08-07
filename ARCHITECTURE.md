@@ -151,12 +151,19 @@ zipline-ui/
 │   │   └── iosMain/                # iOS platform module & MedicineRulesUseCase DI
 ├── core/                           # Zipline API & host infrastructure module
 │   └── src/
-│       ├── commonMain/             # MedicineRulesService (Zipline contract) & MedicineRulesUseCase
+│       ├── commonMain/             # MedicineRulesService & sdui/ (TodaySduiService, SduiNode schema)
 │       ├── hostMain/               # host.kt (startZipline engine)
 │       ├── androidMain/            # AndroidMedicineRulesUseCase
 │       └── iosMain/                # IosMedicineRulesUseCase
 └── server/                         # Kotlin/JS guest module
     └── src/
-        ├── commonMain/             # MedicineRules.kt (Guest logic implementation)
+        ├── commonMain/             # MedicineRules.kt & sdui/ (TodaySduiGuest)
         └── jsMain/                 # js.kt (Zipline guest entry point)
 ```
+
+---
+
+## 8. Server-Driven UI (SDUI) Architecture
+
+For the complete Server-Driven UI system design, Zipline QuickJS bridge contracts, component node schema catalog, host action dispatch lifecycle, and layer placement details, see [DESIGN-SDUI.md](DESIGN-SDUI.md).
+
