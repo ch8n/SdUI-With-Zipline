@@ -1,9 +1,12 @@
 package com.ch8n.medreminder.presentation.sdui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -14,17 +17,25 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as lazyGridItems
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ch8n.medreminder.core.sdui.SduiAction
 import com.ch8n.medreminder.core.sdui.SduiAlignments
+import com.ch8n.medreminder.core.sdui.SduiArrangements
 import com.ch8n.medreminder.core.sdui.SduiColors
 import com.ch8n.medreminder.core.sdui.SduiDoseStatuses
 import com.ch8n.medreminder.core.sdui.SduiExtras
@@ -57,27 +68,83 @@ fun SduiRenderNode(
         SduiNodeTypes.COLUMN -> {
             // Do not force fillMaxWidth — nested COLUMN inside ROW must size to content.
             // Callers pass Modifier.fillMaxWidth() on the root SduiRenderNode when needed.
+            val colModifier = modifier
+                .then(if (node.padding != null) Modifier.padding(node.padding!!.dp) else Modifier)
+            val arrangement = node.extras[SduiExtras.ARRANGEMENT].toVerticalArrangement(node.spacing ?: 0)
             Column(
-                modifier = modifier,
-                verticalArrangement = Arrangement.spacedBy((node.spacing ?: 0).dp),
+                modifier = colModifier,
+                verticalArrangement = arrangement,
                 horizontalAlignment = node.alignment.toHorizontalAlignment(),
             ) {
                 node.children.forEach { child ->
-                    SduiRenderNode(child, onAction, Modifier.fillMaxWidth())
+                    val childWeight = child.extras[SduiExtras.WEIGHT]?.toFloatOrNull()
+                    val childModifier = if (childWeight != null && childWeight > 0f) {
+                        Modifier.fillMaxWidth().weight(childWeight)
+                    } else {
+                        Modifier.fillMaxWidth()
+                    }
+                    SduiRenderNode(child, onAction, childModifier)
                 }
             }
         }
 
         SduiNodeTypes.ROW -> {
+            val rowModifier = modifier
+                .then(if (node.padding != null) Modifier.padding(node.padding!!.dp) else Modifier)
+                .fillMaxWidth()
+            val arrangement = node.extras[SduiExtras.ARRANGEMENT].toHorizontalArrangement(node.spacing ?: 0)
             Row(
-                modifier = modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy((node.spacing ?: 0).dp),
+                modifier = rowModifier,
+                horizontalArrangement = arrangement,
                 verticalAlignment = node.alignment.toVerticalAlignment(),
+            ) {
+                node.children.forEach { child ->
+                    val childWeight = child.extras[SduiExtras.WEIGHT]?.toFloatOrNull()
+                    val childModifier = if (childWeight != null && childWeight > 0f) {
+                        Modifier.weight(childWeight)
+                    } else {
+                        Modifier
+                    }
+                    SduiRenderNode(child, onAction, childModifier)
+                }
+            }
+        }
+
+        SduiNodeTypes.BOX -> {
+            val boxModifier = modifier
+                .then(if (node.padding != null) Modifier.padding(node.padding!!.dp) else Modifier)
+            Box(
+                modifier = boxModifier,
+                contentAlignment = node.alignment.toBoxAlignment(),
             ) {
                 node.children.forEach { child ->
                     SduiRenderNode(child, onAction)
                 }
             }
+        }
+
+        SduiNodeTypes.DIVIDER -> {
+            HorizontalDivider(
+                modifier = modifier,
+                color = node.color.toColor(default = MaterialTheme.colorScheme.outlineVariant),
+            )
+        }
+
+        SduiNodeTypes.TEXT_FIELD -> {
+            var textValue by remember(node.text) { mutableStateOf(node.text.orEmpty()) }
+            OutlinedTextField(
+                value = textValue,
+                onValueChange = { newText ->
+                    textValue = newText
+                    node.action?.let { action ->
+                        onAction(action.copy(arg = newText))
+                    }
+                },
+                label = node.title?.takeIf { it.isNotBlank() }?.let { { Text(it) } },
+                enabled = node.enabled ?: true,
+                modifier = modifier.fillMaxWidth(),
+                singleLine = true,
+            )
         }
 
         /**
@@ -88,8 +155,16 @@ fun SduiRenderNode(
          */
         SduiNodeTypes.LAZY_COLUMN -> {
             val listModifier = node.lazyListModifier(modifier)
+            // Extra bottom content padding so the last item can scroll fully into view
+            // (hosts already reserve space above bottom nav; this is list-end breathing room).
+            val contentPadding = if (node.height == null) {
+                PaddingValues(bottom = 8.dp)
+            } else {
+                PaddingValues(0.dp)
+            }
             LazyColumn(
                 modifier = listModifier,
+                contentPadding = contentPadding,
                 verticalArrangement = Arrangement.spacedBy((node.spacing ?: 12).dp),
                 horizontalAlignment = node.alignment.toHorizontalAlignment(),
             ) {
@@ -187,10 +262,13 @@ fun SduiRenderNode(
         }
 
         SduiNodeTypes.TEXT -> {
+            val maxLines = node.extras[SduiExtras.MAX_LINES]?.toIntOrNull() ?: Int.MAX_VALUE
             Text(
                 text = node.text.orEmpty(),
                 style = node.style.toTextStyle(),
                 color = node.color.toColor(default = Color.Unspecified),
+                maxLines = maxLines,
+                overflow = if (maxLines != Int.MAX_VALUE) TextOverflow.Ellipsis else TextOverflow.Clip,
                 modifier = modifier,
             )
         }
@@ -277,12 +355,7 @@ fun SduiRenderNode(
         SduiNodeTypes.MEDICINE_CARD -> MedicineCardNode(node, onAction, modifier)
 
         else -> {
-            Text(
-                text = "Unknown SDUI type: ${node.type}",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.error,
-                modifier = modifier.padding(4.dp),
-            )
+            Spacer(Modifier.height(0.dp))
         }
     }
 }
@@ -458,6 +531,33 @@ private fun String?.toButtonColors(): Pair<Color, Color> {
     }
 }
 
+private fun String?.toBoxAlignment(): Alignment = when (this) {
+    SduiAlignments.START -> Alignment.TopStart
+    SduiAlignments.CENTER -> Alignment.Center
+    SduiAlignments.END -> Alignment.TopEnd
+    else -> Alignment.TopStart
+}
+
+private fun String?.toHorizontalArrangement(spacing: Int): Arrangement.Horizontal = when (this) {
+    SduiArrangements.SPACE_BETWEEN -> Arrangement.SpaceBetween
+    SduiArrangements.SPACE_EVENLY -> Arrangement.SpaceEvenly
+    SduiArrangements.SPACE_AROUND -> Arrangement.SpaceAround
+    SduiAlignments.START -> Arrangement.Start
+    SduiAlignments.CENTER -> Arrangement.Center
+    SduiAlignments.END -> Arrangement.End
+    else -> Arrangement.spacedBy(spacing.dp)
+}
+
+private fun String?.toVerticalArrangement(spacing: Int): Arrangement.Vertical = when (this) {
+    SduiArrangements.SPACE_BETWEEN -> Arrangement.SpaceBetween
+    SduiArrangements.SPACE_EVENLY -> Arrangement.SpaceEvenly
+    SduiArrangements.SPACE_AROUND -> Arrangement.SpaceAround
+    SduiAlignments.START -> Arrangement.Top
+    SduiAlignments.CENTER -> Arrangement.Center
+    SduiAlignments.END -> Arrangement.Bottom
+    else -> Arrangement.spacedBy(spacing.dp)
+}
+
 private fun String?.toHorizontalAlignment() = when (this) {
     SduiAlignments.CENTER -> Alignment.CenterHorizontally
     SduiAlignments.END -> Alignment.End
@@ -472,8 +572,13 @@ private fun String?.toVerticalAlignment() = when (this) {
 
 /** fillMaxWidth + optional fixed height (prefer explicit height for Lazy* inside scroll parents). */
 private fun SduiNode.lazyListModifier(base: Modifier): Modifier {
-    val withWidth = base.fillMaxWidth()
-    return if (height != null) withWidth.height(height!!.dp) else withWidth
+    // Explicit height wins (nested lazy inside scroll). Otherwise fill the parent
+    // (SduiTreeHost passes fillMaxSize for lazy roots so lists stay above bottom nav).
+    return if (height != null) {
+        base.fillMaxWidth().height(height!!.dp)
+    } else {
+        base.fillMaxSize()
+    }
 }
 
 private fun SduiNode.gridColumns(): Int =
@@ -481,3 +586,4 @@ private fun SduiNode.gridColumns(): Int =
 
 private fun SduiNode.lazyItemKey(parentId: String, index: Int): String =
     id.takeIf { it.isNotBlank() } ?: "${parentId}_$index"
+

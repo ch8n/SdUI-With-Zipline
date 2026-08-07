@@ -106,6 +106,55 @@ object DesignSystemCatalog {
             description = "Scrollable multi-column vertical grid container with fixed column count.",
             sduiType = "LAZY_GRID",
         ),
+        DesignSystemComponentItem(
+            id = "box",
+            name = "Box",
+            category = "Layout",
+            description = "Freeform stacking container supporting alignment and padding.",
+            sduiType = "BOX",
+        ),
+        DesignSystemComponentItem(
+            id = "divider",
+            name = "Divider",
+            category = "Layout",
+            description = "Horizontal separator line with optional custom color tint.",
+            sduiType = "DIVIDER",
+        ),
+        DesignSystemComponentItem(
+            id = "text_field",
+            name = "TextField",
+            category = "Input",
+            description = "Outlined text input primitive supporting label title, enabled state, and action emissions.",
+            sduiType = "TEXT_FIELD",
+        ),
+        DesignSystemComponentItem(
+            id = "column",
+            name = "Column",
+            category = "Layout",
+            description = "Vertical stack layout with configurable item spacing, padding, and arrangement.",
+            sduiType = "COLUMN",
+        ),
+        DesignSystemComponentItem(
+            id = "row",
+            name = "Row",
+            category = "Layout",
+            description = "Horizontal stack layout with configurable item spacing, padding, weight, and arrangement.",
+            sduiType = "ROW",
+        ),
+        DesignSystemComponentItem(
+            id = "spacer",
+            name = "Spacer",
+            category = "Layout",
+            description = "Fixed width or height blank layout element for custom spacing.",
+            sduiType = "SPACER",
+        ),
+        DesignSystemComponentItem(
+            id = "text",
+            name = "Text",
+            category = "Primitives",
+            description = "Typography element supporting style tokens, color tokens, and maxLines formatting.",
+            sduiType = "TEXT",
+        ),
     )
 
     fun getById(id: String): DesignSystemComponentItem? = items.find { it.id == id }

@@ -39,12 +39,43 @@ object SduiScreens {
                     color = SduiColors.PRIMARY,
                 )
             )
-            payload.doses.forEach { dose ->
-                children.add(doseCardNode(dose))
-            }
+            val doseNodes = payload.doses.map { dose -> doseCardNode(dose) }
+            children.add(
+                SduiDs.lazyColumn(
+                    id = "doses_lazy",
+                    spacing = 12,
+                    height = 480,
+                    children = doseNodes,
+                )
+            )
         }
 
         return SduiDs.column(id = "root_today_column", spacing = 12, children = children)
+    }
+
+    fun buildTodayLoading(): SduiNode {
+        return SduiDs.column(
+            id = "today_loading_root",
+            spacing = 12,
+            children = listOf(
+                SduiDs.text(
+                    id = "today_loading_text",
+                    text = "Loading today's doses…",
+                    style = SduiTextStyles.BODY_LARGE,
+                    color = SduiColors.ON_SURFACE_MUTED,
+                )
+            )
+        )
+    }
+
+    fun buildTodayError(message: String): SduiNode {
+        return SduiDs.emptyState(
+            id = "today_error_root",
+            title = "Something went wrong",
+            description = message,
+            text = "Retry",
+            action = SduiAction(type = SduiActions.REFRESH),
+        )
     }
 
     private fun progressBlock(payload: TodayPayload): SduiNode {
@@ -205,32 +236,38 @@ object SduiScreens {
                 )
             )
         } else {
-            medicines.forEach { medicine ->
-                children.add(
-                    SduiDs.medicineCard(
-                        id = medicine.id,
-                        title = medicine.name,
-                        text = medicine.dosageText,
-                        colorTag = medicine.colorTag,
-                        scheduleLabel = medicine.scheduleLabel,
-                        description = medicine.notes,
-                        children = listOf(
-                            SduiDs.pixelButton(
-                                id = "btn_edit_${medicine.id}",
-                                text = "EDIT",
-                                variant = SduiVariants.SECONDARY,
-                                action = SduiAction(type = SduiActions.EDIT_MEDICINE, arg = medicine.id),
-                            ),
-                            SduiDs.pixelButton(
-                                id = "btn_delete_${medicine.id}",
-                                text = "DELETE",
-                                variant = SduiVariants.DANGER,
-                                action = SduiAction(type = SduiActions.DELETE_MEDICINE, arg = medicine.id),
-                            ),
+            val medicineNodes = medicines.map { medicine ->
+                SduiDs.medicineCard(
+                    id = medicine.id,
+                    title = medicine.name,
+                    text = medicine.dosageText,
+                    colorTag = medicine.colorTag,
+                    scheduleLabel = medicine.scheduleLabel,
+                    description = medicine.notes,
+                    children = listOf(
+                        SduiDs.pixelButton(
+                            id = "btn_edit_${medicine.id}",
+                            text = "EDIT",
+                            variant = SduiVariants.SECONDARY,
+                            action = SduiAction(type = SduiActions.EDIT_MEDICINE, arg = medicine.id),
                         ),
-                    )
+                        SduiDs.pixelButton(
+                            id = "btn_delete_${medicine.id}",
+                            text = "DELETE",
+                            variant = SduiVariants.DANGER,
+                            action = SduiAction(type = SduiActions.DELETE_MEDICINE, arg = medicine.id),
+                        ),
+                    ),
                 )
             }
+            children.add(
+                SduiDs.lazyColumn(
+                    id = "medicines_lazy",
+                    spacing = 12,
+                    height = 500,
+                    children = medicineNodes,
+                )
+            )
         }
 
         return SduiDs.column(id = "root_medicines_column", spacing = 12, children = children)
@@ -239,70 +276,72 @@ object SduiScreens {
     fun buildSystemCatalogScreen(
         items: List<SystemCatalogItemPayload>,
     ): SduiNode {
-        val children = mutableListOf<SduiNode>()
+        // Root LAZY_COLUMN (no fixed height): host fills remaining space above bottom nav
+        // and scrolls only the list — avoids nested scroll + fixed 600dp overflow under the bar.
+        val header = SduiDs.column(
+            id = "header_system",
+            spacing = 4,
+            children = listOf(
+                SduiDs.text(
+                    id = "system_title",
+                    text = "DESIGN SYSTEM",
+                    style = SduiTextStyles.HEADLINE_SMALL,
+                    color = SduiColors.PRIMARY,
+                ),
+                SduiDs.text(
+                    id = "system_subtitle",
+                    text = "Soft Retro-Minimal / Pixel components",
+                    style = SduiTextStyles.BODY_MEDIUM,
+                    color = SduiColors.ON_SURFACE_MUTED,
+                ),
+                SduiDs.spacer(id = "header_gap", height = 12),
+            ),
+        )
 
-        children.add(
-            SduiDs.column(
-                id = "header_system",
-                spacing = 4,
+        val catalogNodes = items.map { item ->
+            SduiDs.pixelCard(
+                id = "card_${item.id}",
+                padding = 14,
                 children = listOf(
-                    SduiDs.text(
-                        id = "system_title",
-                        text = "DESIGN SYSTEM",
-                        style = SduiTextStyles.HEADLINE_SMALL,
-                        color = SduiColors.PRIMARY,
+                    SduiDs.row(
+                        id = "row_header_${item.id}",
+                        spacing = 8,
+                        children = listOf(
+                            SduiDs.text(
+                                id = "title_${item.id}",
+                                text = item.name,
+                                style = SduiTextStyles.TITLE_LARGE,
+                            ),
+                            SduiDs.pixelBadge(
+                                id = "cat_${item.id}",
+                                text = item.category,
+                                color = SduiColors.PRIMARY,
+                            ),
+                        ),
                     ),
+                    SduiDs.spacer(id = "gap_desc_${item.id}", height = 4),
                     SduiDs.text(
-                        id = "system_subtitle",
-                        text = "Soft Retro-Minimal / Pixel components",
+                        id = "desc_${item.id}",
+                        text = item.description,
                         style = SduiTextStyles.BODY_MEDIUM,
                         color = SduiColors.ON_SURFACE_MUTED,
                     ),
-                ),
-            )
-        )
-
-        items.forEach { item ->
-            children.add(
-                SduiDs.pixelCard(
-                    id = "card_${item.id}",
-                    padding = 14,
-                    children = listOf(
-                        SduiDs.row(
-                            id = "row_header_${item.id}",
-                            spacing = 8,
-                            children = listOf(
-                                SduiDs.text(
-                                    id = "title_${item.id}",
-                                    text = item.name,
-                                    style = SduiTextStyles.TITLE_LARGE,
-                                ),
-                                SduiDs.pixelBadge(
-                                    id = "cat_${item.id}",
-                                    text = item.category,
-                                    color = SduiColors.PRIMARY,
-                                ),
-                            ),
-                        ),
-                        SduiDs.spacer(id = "gap_desc_${item.id}", height = 4),
-                        SduiDs.text(
-                            id = "desc_${item.id}",
-                            text = item.description,
-                            style = SduiTextStyles.BODY_MEDIUM,
-                            color = SduiColors.ON_SURFACE_MUTED,
-                        ),
-                        SduiDs.spacer(id = "gap_btn_${item.id}", height = 8),
-                        SduiDs.pixelButton(
-                            id = "btn_open_${item.id}",
-                            text = "VIEW COMPONENT",
-                            variant = SduiVariants.PRIMARY,
-                            action = SduiAction(type = SduiActions.OPEN_COMPONENT, arg = item.id),
-                        ),
+                    SduiDs.spacer(id = "gap_btn_${item.id}", height = 8),
+                    SduiDs.pixelButton(
+                        id = "btn_open_${item.id}",
+                        text = "VIEW COMPONENT",
+                        variant = SduiVariants.PRIMARY,
+                        action = SduiAction(type = SduiActions.OPEN_COMPONENT, arg = item.id),
                     ),
-                )
+                ),
             )
         }
 
-        return SduiDs.column(id = "root_system_column", spacing = 12, children = children)
+        return SduiDs.lazyColumn(
+            id = "root_system_lazy",
+            spacing = 12,
+            height = null,
+            children = listOf(header) + catalogNodes,
+        )
     }
 }

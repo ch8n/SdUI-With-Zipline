@@ -7,6 +7,13 @@ import com.ch8n.medreminder.domain.model.MedicineEntry
 import com.ch8n.medreminder.domain.usecase.AddMedicine
 import com.ch8n.medreminder.domain.usecase.GetMedicine
 import com.ch8n.medreminder.domain.usecase.UpdateMedicine
+import com.ch8n.medreminder.core.sdui.SduiAction
+import com.ch8n.medreminder.core.sdui.SduiFormScreens
+import com.ch8n.medreminder.core.sdui.SduiNode
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -31,6 +38,70 @@ class MedicineFormViewModel(
     private val addMedicine: AddMedicine,
     private val updateMedicine: UpdateMedicine,
 ) : StateScreenModel<MedicineFormUiState>(MedicineFormUiState()) {
+
+    val tree: StateFlow<SduiNode> = state.map { uiState ->
+        SduiFormScreens.buildMedicineForm(
+            isEditing = uiState.editingId != null,
+            name = uiState.name,
+            dosage = uiState.dosageText,
+            notes = uiState.notes,
+            hour = uiState.hour,
+            minute = uiState.minute,
+            daysMask = uiState.daysOfWeekMask,
+            colorTag = uiState.colorTag,
+            error = uiState.error,
+            isSaving = uiState.isSaving,
+        )
+    }.stateIn(
+        scope = screenModelScope,
+        started = SharingStarted.Eagerly,
+        initialValue = SduiFormScreens.buildMedicineForm(
+            isEditing = false,
+            name = "",
+            dosage = "",
+            notes = "",
+            hour = "08",
+            minute = "00",
+            daysMask = 127,
+            colorTag = "mint",
+        ),
+    )
+
+    fun onSduiAction(action: SduiAction) {
+        when (action.type) {
+            SduiFormScreens.UPDATE_FIELD -> {
+                val field = action.arg.orEmpty()
+                val value = action.payload["value"].orEmpty()
+                when (field) {
+                    "name" -> updateName(value)
+                    "dosageText", "dosage" -> updateDosage(value)
+                    "notes" -> updateNotes(value)
+                    "hour" -> updateHour(value)
+                    "minute" -> updateMinute(value)
+                }
+            }
+            SduiFormScreens.TOGGLE_DAY -> {
+                val bitIndex = action.arg?.toIntOrNull()
+                if (bitIndex != null) {
+                    val dayBit = 1 shl bitIndex
+                    val currentMask = mutableState.value.daysOfWeekMask
+                    val newMask = currentMask xor dayBit
+                    if (newMask != 0) {
+                        updateDaysOfWeekMask(newMask)
+                    }
+                }
+            }
+            SduiFormScreens.SET_COLOR -> {
+                val color = action.arg.orEmpty()
+                if (color.isNotBlank()) {
+                    updateColor(color)
+                }
+            }
+            SduiFormScreens.SAVE_FORM -> {
+                save()
+            }
+        }
+    }
     fun load(id: Long?) {
         if (id == null) return
         if (mutableState.value.editingId == id) return

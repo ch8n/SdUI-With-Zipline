@@ -21,6 +21,7 @@ import com.ch8n.medreminder.domain.usecase.MarkDoseSkipped
 import com.ch8n.medreminder.domain.usecase.MarkDoseTaken
 import com.ch8n.medreminder.presentation.components.formatTime
 import com.ch8n.medreminder.presentation.sdui.SduiNavEvent
+import com.ch8n.medreminder.domain.repository.TodaySduiRepository
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -42,6 +43,7 @@ data class TodayUiState(
 )
 
 class TodayViewModel(
+    private val todaySduiRepository: TodaySduiRepository,
     private val getTodayDoses: GetTodayDoses,
     private val markDoseTaken: MarkDoseTaken,
     private val markDoseSkipped: MarkDoseSkipped,
@@ -65,15 +67,16 @@ class TodayViewModel(
     private val _navEvents = MutableSharedFlow<SduiNavEvent>(extraBufferCapacity = 1)
     val navEvents: SharedFlow<SduiNavEvent> = _navEvents.asSharedFlow()
 
-    val tree: StateFlow<SduiNode> = combine(state, tip) { uiState, currentTip ->
-        SduiScreens.buildTodayScreen(buildPayload(uiState), currentTip)
+    val tree: StateFlow<SduiNode> = combine(todaySduiRepository.tree, state) { guestTree, uiState ->
+        when {
+            uiState.isLoading -> buildTodayLoadingScreen()
+            uiState.error != null -> buildTodayErrorScreen(uiState.error)
+            else -> guestTree
+        }
     }.stateIn(
         scope = screenModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = SduiScreens.buildTodayScreen(
-            payload = TodayPayload("Today", AdherenceSummaryPayload(0, 0, 0, 0), emptyList()),
-            tip = "Add a medicine to start your routine.",
-        ),
+        initialValue = buildTodayLoadingScreen(),
     )
 
     private val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
@@ -84,10 +87,16 @@ class TodayViewModel(
 
     init {
         medicineRulesRepository.start()
+        todaySduiRepository.start()
         refresh()
         screenModelScope.launch {
             medicineRepository.observeMedicines().collect {
                 refresh()
+            }
+        }
+        screenModelScope.launch {
+            tip.collect { currentTip ->
+                todaySduiRepository.update(buildPayload(state.value), currentTip)
             }
         }
     }
@@ -97,12 +106,14 @@ class TodayViewModel(
         refreshJob = screenModelScope.launch(exceptionHandler) {
             mutableState.update { it.copy(isLoading = true, error = null) }
             val result = getTodayDoses()
-            mutableState.value = TodayUiState(
+            val newState = TodayUiState(
                 dateLabel = result.dateLabel,
                 doses = result.doses,
                 summary = result.summary,
                 isLoading = false,
             )
+            mutableState.value = newState
+            todaySduiRepository.update(buildPayload(newState), tip.value)
             medicineRulesRepository.updateAdherence(
                 takenCount = result.summary.takenCount,
                 pendingCount = result.summary.pendingCount,
@@ -181,8 +192,13 @@ class TodayViewModel(
         )
     }
 
+    private fun buildTodayLoadingScreen(): SduiNode = SduiScreens.buildTodayLoading()
+
+    private fun buildTodayErrorScreen(error: String): SduiNode = SduiScreens.buildTodayError(error)
+
     override fun onDispose() {
         medicineRulesRepository.stop()
+        todaySduiRepository.stop()
         super.onDispose()
     }
 }

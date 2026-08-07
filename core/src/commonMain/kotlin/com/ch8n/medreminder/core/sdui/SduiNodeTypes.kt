@@ -14,6 +14,8 @@ object SduiNodeTypes {
     const val ROW = "ROW"
     const val SPACER = "SPACER"
     const val TEXT = "TEXT"
+    const val BOX = "BOX"
+    const val DIVIDER = "DIVIDER"
     const val LAZY_COLUMN = "LAZY_COLUMN"
     const val LAZY_ROW = "LAZY_ROW"
     const val GRID = "GRID"
@@ -26,6 +28,7 @@ object SduiNodeTypes {
     const val PIXEL_BUTTON = "PIXEL_BUTTON"
     const val PIXEL_ICON_FRAME = "PIXEL_ICON_FRAME"
     const val PIXEL_CHIP = "PIXEL_CHIP"
+    const val TEXT_FIELD = "TEXT_FIELD"
 
     // Design-system compounds (Layer B) — host catalog cards / feedback
     const val DOSE_CARD = "DOSE_CARD"
@@ -90,6 +93,15 @@ object SduiAlignments {
     const val END = "END"
 }
 
+object SduiArrangements {
+    const val SPACE_BETWEEN = "SPACE_BETWEEN"
+    const val SPACE_EVENLY = "SPACE_EVENLY"
+    const val SPACE_AROUND = "SPACE_AROUND"
+    const val START = "START"
+    const val CENTER = "CENTER"
+    const val END = "END"
+}
+
 object SduiDoseStatuses {
     const val PENDING = "PENDING"
     const val TAKEN = "TAKEN"
@@ -113,4 +125,7 @@ object SduiExtras {
     const val COLOR_TAG = "colorTag"
     const val SCHEDULE_LABEL = "scheduleLabel"
     const val COLUMNS = "columns"
+    const val WEIGHT = "weight"
+    const val ARRANGEMENT = "arrangement"
+    const val MAX_LINES = "maxLines"
 }

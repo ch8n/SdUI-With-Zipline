@@ -143,6 +143,7 @@ fun MedicinesContent(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 data class MedicineFormScreen(
     val medicineId: Long? = null,
 ) : Screen {
@@ -151,23 +152,49 @@ data class MedicineFormScreen(
         val navigator = LocalNavigator.currentOrThrow
         val viewModel = getScreenModel<MedicineFormViewModel>()
         val state by viewModel.state.collectAsState()
+        val formTree by viewModel.tree.collectAsState()
         LaunchedEffect(medicineId) { viewModel.load(medicineId) }
         LaunchedEffect(state.saved) {
             if (state.saved) navigator.pop()
         }
-        MedicineFormContent(
-            state = state,
-            isEditing = medicineId != null,
-            onBack = navigator::pop,
-            onNameChanged = viewModel::updateName,
-            onDosageChanged = viewModel::updateDosage,
-            onNotesChanged = viewModel::updateNotes,
-            onHourChanged = viewModel::updateHour,
-            onMinuteChanged = viewModel::updateMinute,
-            onDaysOfWeekMaskChanged = viewModel::updateDaysOfWeekMask,
-            onColorChanged = viewModel::updateColor,
-            onSave = viewModel::save,
-        )
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Text(
+                            if (medicineId != null) "EDIT MEDICINE" else "ADD MEDICINE",
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    },
+                    navigationIcon = {
+                        Surface(
+                            onClick = navigator::pop,
+                            shape = RoundedCornerShape(4.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)),
+                            modifier = Modifier.padding(start = 12.dp, end = 8.dp),
+                        ) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back",
+                                modifier = Modifier.padding(6.dp).size(18.dp),
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+                )
+            },
+        ) { paddingValues ->
+            MedicineFormSduiContent(
+                node = formTree,
+                onAction = viewModel::onSduiAction,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
+            )
+        }
     }
 }
 

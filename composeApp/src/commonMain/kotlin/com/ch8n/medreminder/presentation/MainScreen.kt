@@ -2,7 +2,10 @@ package com.ch8n.medreminder.presentation
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -15,7 +18,6 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +27,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.koin.getScreenModel
@@ -39,6 +42,9 @@ import com.ch8n.medreminder.presentation.medicines.MedicinesViewModel
 import com.ch8n.medreminder.presentation.sdui.SduiNavEvent
 import com.ch8n.medreminder.presentation.today.TodaySduiContent
 import com.ch8n.medreminder.presentation.today.TodayViewModel
+
+/** Fixed bottom tab bar height (matches pre-refactor compact bar). Content uses weight(1f) above it. */
+private val BottomBarHeight = 64.dp
 
 object MainScreen : Screen {
     @Composable
@@ -59,91 +65,140 @@ object MainScreen : Screen {
             }
         }
 
-        Scaffold(
-            floatingActionButton = {
-                if (selectedTab != 2) {
-                    PixelButton(
-                        onClick = { navigator.push(MedicineFormScreen()) },
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                        borderColor = MaterialTheme.colorScheme.onSurface,
-                    ) {
-                        Icon(Icons.Default.Add, contentDescription = "Add medicine", modifier = Modifier.size(20.dp))
-                        Text(
-                            text = "ADD",
-                            style = MaterialTheme.typography.labelSmall,
-                            modifier = Modifier.padding(start = 6.dp),
+        // Explicit column layout (not Scaffold bottomBar). Scaffold content + paddingValues
+        // was still letting list content paint under the tab bar on desktop CMP.
+        // Surface restores Scaffold's default containerColor = colorScheme.background
+        // (warm LightPaper / dark charcoal) — bare Box is transparent and looked washed out.
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.background,
+        ) {
+            Box(modifier = Modifier.fillMaxSize()) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .clipToBounds(),
+                ) {
+                    when (selectedTab) {
+                        0 -> TodaySduiContent(
+                            viewModel = todayViewModel,
+                            modifier = Modifier.fillMaxSize(),
+                            onNavEvent = handleNavEvent,
+                        )
+                        1 -> MedicinesSduiContent(
+                            viewModel = medicinesViewModel,
+                            modifier = Modifier.fillMaxSize(),
+                            onNavEvent = handleNavEvent,
+                        )
+                        else -> SystemSduiContent(
+                            modifier = Modifier.fillMaxSize(),
+                            onSelectComponent = { componentId ->
+                                navigator.push(DesignSystemComponentDetailScreen(componentId))
+                            },
                         )
                     }
                 }
-            },
-            bottomBar = {
+
+                MainBottomBar(
+                    labels = labels,
+                    icons = icons,
+                    selectedTab = selectedTab,
+                    onSelectTab = { selectedTab = it },
+                )
+            }
+
+            if (selectedTab != 2) {
+                PixelButton(
+                    onClick = { navigator.push(MedicineFormScreen()) },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    borderColor = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 16.dp, bottom = BottomBarHeight + 16.dp),
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = "Add medicine", modifier = Modifier.size(20.dp))
+                    Text(
+                        text = "ADD",
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.padding(start = 6.dp),
+                    )
+                }
+            }
+            } // Box
+        } // Surface
+    }
+}
+
+@Composable
+private fun MainBottomBar(
+    labels: List<String>,
+    icons: List<androidx.compose.ui.graphics.vector.ImageVector>,
+    selectedTab: Int,
+    onSelectTab: (Int) -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f)),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(BottomBarHeight)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            labels.forEachIndexed { index, label ->
+                val selected = selectedTab == index
                 Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f)),
+                    onClick = { onSelectTab(index) },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(4.dp),
+                    color = if (selected) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surface
+                    },
+                    border = BorderStroke(
+                        1.5.dp,
+                        if (selected) {
+                            MaterialTheme.colorScheme.onSurface
+                        } else {
+                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+                        },
+                    ),
                 ) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(64.dp)
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.padding(vertical = 10.dp),
+                        horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        labels.forEachIndexed { index, label ->
-                            val selected = selectedTab == index
-                            Surface(
-                                onClick = { selectedTab = index },
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(4.dp),
-                                color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-                                border = BorderStroke(
-                                    1.5.dp,
-                                    if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
-                                ),
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(vertical = 10.dp),
-                                    horizontalArrangement = Arrangement.Center,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Icon(
-                                        imageVector = icons[index],
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp),
-                                        tint = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                                    )
-                                    Text(
-                                        text = label,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                                        modifier = Modifier.padding(start = 8.dp),
-                                    )
-                                }
-                            }
-                        }
+                        Icon(
+                            imageVector = icons[index],
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                            tint = if (selected) {
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                            },
+                        )
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (selected) {
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                            },
+                            modifier = Modifier.padding(start = 8.dp),
+                        )
                     }
                 }
-            },
-        ) { paddingValues ->
-            when (selectedTab) {
-                0 -> TodaySduiContent(
-                    viewModel = todayViewModel,
-                    modifier = Modifier.padding(paddingValues),
-                    onNavEvent = handleNavEvent,
-                )
-                1 -> MedicinesSduiContent(
-                    viewModel = medicinesViewModel,
-                    modifier = Modifier.padding(paddingValues),
-                    onNavEvent = handleNavEvent,
-                )
-                else -> SystemSduiContent(
-                    modifier = Modifier.padding(paddingValues),
-                    onSelectComponent = { componentId ->
-                        navigator.push(DesignSystemComponentDetailScreen(componentId))
-                    },
-                )
             }
         }
     }

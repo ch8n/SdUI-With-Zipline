@@ -32,7 +32,13 @@ import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
+import com.ch8n.medreminder.core.sdui.SduiAlignments
+import com.ch8n.medreminder.core.sdui.SduiColors
 import com.ch8n.medreminder.core.sdui.SduiDs
+import com.ch8n.medreminder.core.sdui.SduiExtras
+import com.ch8n.medreminder.core.sdui.SduiNode
+import com.ch8n.medreminder.core.sdui.SduiNodeTypes
+import com.ch8n.medreminder.core.sdui.SduiTextStyles
 import com.ch8n.medreminder.domain.model.DoseLog
 import com.ch8n.medreminder.domain.model.DoseSchedule
 import com.ch8n.medreminder.domain.model.DoseStatus
@@ -128,6 +134,13 @@ data class DesignSystemComponentDetailScreen(val componentId: String) : Screen {
                             "lazy_row" -> LazyRowShowcase()
                             "grid" -> GridShowcase()
                             "lazy_grid" -> LazyGridShowcase()
+                            "box" -> BoxShowcase()
+                            "divider" -> DividerShowcase()
+                            "text_field" -> TextFieldShowcase()
+                            "column" -> ColumnShowcase()
+                            "row" -> RowShowcase()
+                            "spacer" -> SpacerShowcase()
+                            "text" -> TextShowcase()
                             else -> Text("Unknown component ID: $componentId")
                         }
                     }
@@ -680,6 +693,147 @@ private fun LazyGridShowcase() {
                         children = listOf(SduiDs.text(id = "txt_$i", text = "Cell $i")),
                     )
                 },
+            )
+        }
+        SduiRenderNode(node = node, onAction = {})
+    }
+}
+
+@Composable
+private fun BoxShowcase() {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        SectionHeader("BOX CONTAINER WITH PADDING & ALIGNMENT")
+        val node = remember {
+            SduiDs.box(
+                id = "box_demo",
+                padding = 16,
+                alignment = SduiAlignments.CENTER,
+                children = listOf(
+                    SduiDs.pixelBadge(id = "badge_in_box", text = "CENTERED BOX CONTENT")
+                )
+            )
+        }
+        SduiRenderNode(node = node, onAction = {})
+    }
+}
+
+@Composable
+private fun DividerShowcase() {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        SectionHeader("DEFAULT DIVIDER")
+        SduiRenderNode(node = SduiDs.divider(id = "div1"), onAction = {})
+
+        SectionHeader("PRIMARY COLORED DIVIDER")
+        SduiRenderNode(
+            node = SduiDs.divider(id = "div2", color = SduiColors.PRIMARY),
+            onAction = {}
+        )
+    }
+}
+
+@Composable
+private fun TextFieldShowcase() {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        SectionHeader("OUTLINED TEXT FIELD WITH LABEL")
+        val node = remember {
+            SduiDs.textField(
+                id = "tf_demo",
+                text = "Amoxicillin 500mg",
+                title = "Medicine Name",
+                enabled = true
+            )
+        }
+        SduiRenderNode(node = node, onAction = {})
+
+        SectionHeader("DISABLED TEXT FIELD")
+        val disabledNode = remember {
+            SduiDs.textField(
+                id = "tf_disabled",
+                text = "Read only value",
+                title = "Status",
+                enabled = false
+            )
+        }
+        SduiRenderNode(node = disabledNode, onAction = {})
+    }
+}
+
+@Composable
+private fun ColumnShowcase() {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        SectionHeader("COLUMN WITH ARRANGEMENT & SPACING")
+        val node = remember {
+            SduiDs.column(
+                id = "col_demo",
+                spacing = 8,
+                children = listOf(
+                    SduiDs.text(id = "t1", text = "Top item"),
+                    SduiDs.text(id = "t2", text = "Bottom item")
+                )
+            )
+        }
+        SduiRenderNode(node = node, onAction = {})
+    }
+}
+
+@Composable
+private fun RowShowcase() {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        SectionHeader("ROW WITH CHILD WEIGHTS (WEIGHT 1 & WEIGHT 2)")
+        val node = remember {
+            SduiNode(
+                type = SduiNodeTypes.ROW,
+                id = "row_demo",
+                spacing = 8,
+                children = listOf(
+                    SduiNode(
+                        type = SduiNodeTypes.PIXEL_BADGE,
+                        id = "w1",
+                        text = "WEIGHT 1",
+                        extras = mapOf(SduiExtras.WEIGHT to "1")
+                    ),
+                    SduiNode(
+                        type = SduiNodeTypes.PIXEL_BADGE,
+                        id = "w2",
+                        text = "WEIGHT 2",
+                        extras = mapOf(SduiExtras.WEIGHT to "2")
+                    )
+                )
+            )
+        }
+        SduiRenderNode(node = node, onAction = {})
+    }
+}
+
+@Composable
+private fun SpacerShowcase() {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        SectionHeader("SPACER (HEIGHT = 24 DP)")
+        val node = remember {
+            SduiDs.column(
+                id = "spacer_demo_col",
+                children = listOf(
+                    SduiDs.text(id = "st1", text = "Above Spacer"),
+                    SduiDs.spacer(id = "sp1", height = 24),
+                    SduiDs.text(id = "st2", text = "Below Spacer")
+                )
+            )
+        }
+        SduiRenderNode(node = node, onAction = {})
+    }
+}
+
+@Composable
+private fun TextShowcase() {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        SectionHeader("TYPOGRAPHY & MAX LINES TRUNCATION")
+        val node = remember {
+            SduiNode(
+                type = SduiNodeTypes.TEXT,
+                id = "txt_demo",
+                text = "This is a long text line that will be truncated using maxLines extra property if it exceeds single line limit.",
+                style = SduiTextStyles.BODY_MEDIUM,
+                extras = mapOf(SduiExtras.MAX_LINES to "1")
             )
         }
         SduiRenderNode(node = node, onAction = {})

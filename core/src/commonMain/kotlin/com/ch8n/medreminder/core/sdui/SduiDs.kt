@@ -106,6 +106,43 @@ object SduiDs {
         color = color,
     )
 
+    fun box(
+        id: String,
+        children: List<SduiNode>,
+        padding: Int? = null,
+        alignment: String? = null,
+    ) = SduiNode(
+        type = SduiNodeTypes.BOX,
+        id = id,
+        padding = padding,
+        alignment = alignment,
+        children = children,
+    )
+
+    fun divider(
+        id: String,
+        color: String? = null,
+    ) = SduiNode(
+        type = SduiNodeTypes.DIVIDER,
+        id = id,
+        color = color,
+    )
+
+    fun textField(
+        id: String,
+        text: String,
+        title: String? = null,
+        enabled: Boolean = true,
+        action: SduiAction? = null,
+    ) = SduiNode(
+        type = SduiNodeTypes.TEXT_FIELD,
+        id = id,
+        text = text,
+        title = title,
+        enabled = enabled,
+        action = action,
+    )
+
     fun pixelCard(
         id: String,
         padding: Int = 16,

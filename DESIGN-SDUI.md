@@ -121,20 +121,27 @@ The primary objective is to allow the medication adherence **Today Screen** layo
 
 Factories: `SduiDs` in `:core` (`pixelCard`, `doseCard`, `column`, …).
 
-### 5.1 Layout scaffolding
+### 5.1 Layout scaffolding & Form Controls
 
 | Node Type | Host | Key props |
 |-----------|------|-----------|
 | `COLUMN` | Column | `children`, `alignment`, `spacing` |
 | `ROW` | Row | `children`, `alignment`, `spacing` |
+| `BOX` | Box | `children` |
+| `DIVIDER` | HorizontalDivider | `padding` |
 | `SPACER` | Spacer | `height`, `width` |
 | `TEXT` | Material Text | `text`, `style`, `color` |
+| `TEXT_FIELD` | OutlinedTextField | `title` (label), `text` (value), `description` (placeholder), `action` |
 | `LAZY_COLUMN` | LazyColumn | `children`, `spacing`, `height` |
 | `LAZY_ROW` | LazyRow | `children`, `spacing`, `height` |
 | `GRID` | Column of Rows (non-lazy) | `children`, `spacing`, `extras.columns` |
 | `LAZY_GRID` | LazyVerticalGrid | `children`, `spacing`, `height`, `extras.columns` |
 
 > **Note on Lazy layout nesting**: Do not nest `LAZY_COLUMN`, `LAZY_ROW`, or `LAZY_GRID` inside a parent `verticalScroll` container (such as in `TodaySduiContent`'s outer scroll view) without specifying explicit `height`. Unbounded vertical height constraints inside scrollable parent containers will cause Compose layout measurement errors. Guests should use `COLUMN` / `GRID` inside `verticalScroll` screens or host screens will drop outer scrolling when root is a `LAZY_*` layout type.
+> 
+> **Note on LocalTodaySdui Pipeline**: In production, `LocalTodaySdui` provides host environment context & Zipline service state down the Compose composition tree so Today screen components receive reactive SDUI updates.
+> 
+> **Note on Form SDUI Trees**: Forms (e.g. `SduiFormScreens.buildMedicineForm`) construct pure declarative `SduiNode` trees exposing structure, inputs, day selection chips, color pickers, and save buttons. Host form actions (`form_*`) update state flow reactively.
 
 ### 5.2 Layer A: Design-system primitives (`Pixel*`)
 
@@ -264,6 +271,10 @@ data class SduiAction(
 | `mark_skipped` | `doseId` (String) | Calls `MarkDoseSkipped(doseId)` use case, re-refreshes today's doses database snapshot. |
 | `open_medicines` | N/A | Voyager navigator pushes `MedicinesScreen`. |
 | `refresh` | N/A | Calls `TodayViewModel.refresh()`. |
+| `form_update_field` | field name (`name`, `dosageText`, `notes`, `hour`, `minute`) | Updates specified field in `MedicineFormViewModel` state (payload carries `value`). |
+| `form_toggle_day` | `bitIndex` (0..6) | Toggles weekday selection bitmask in `MedicineFormViewModel`. |
+| `form_set_color` | `colorTag` ("mint", "coral", etc.) | Updates selected color tag token in `MedicineFormViewModel`. |
+| `form_save` | N/A | Triggers form validation and `addMedicine`/`updateMedicine` save logic. |
 
 ---
 
@@ -398,8 +409,8 @@ On **Desktop JVM**, Zipline host runs via QuickJS + OkHttp against a local guest
 
 - **Step 1 (Completed)**: Architecture & System Design Specification (`DESIGN-SDUI.md`).
 - **Step 2 (Completed)**: Core Schema & Service Contracts implementation in `:core` and `:server` (`TodaySduiService`, `SduiNode`, `TodayPayload`, `TodaySduiGuest`).
-- **Step 3 (Next)**: Host Engine & Data Layer wiring (`TodaySduiUseCase`, `AndroidTodaySduiUseCase`, `DesktopTodaySduiUseCase`, `TodaySduiRepositoryImpl`).
-- **Step 4**: Presentation RenderNode & Today Screen Hybrid integration (`SduiRenderNode` @Composable registry & `TodayViewModel` action handler).
+- **Step 3 (Completed)**: Host Engine & Data Layer wiring (`TodaySduiUseCase`, `AndroidTodaySduiUseCase`, `DesktopTodaySduiUseCase`, `TodaySduiRepositoryImpl`).
+- **Step 4 (Completed / Form Integration)**: Presentation RenderNode & Today Screen Hybrid integration (`SduiRenderNode` @Composable registry & `TodayViewModel` action handler). Medicine Form SDUI tree builder (`SduiFormScreens`) & `MedicineFormSduiContent` rendering pipeline fully wired.
 
 ---
 
